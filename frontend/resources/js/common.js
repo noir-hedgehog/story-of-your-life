@@ -202,11 +202,6 @@ on('change', '.date-sort', e => {
 
 
 
-on('mouseover', '.explore-pages a', e => {
-	$('#explore-page-preview').src = `/resources/images/${e.target.closest('a').dataset.preview}`;	
-});
-
-
 Object.defineProperty(HTMLMediaElement.prototype, 'playing', {
     get: function(){
         return !!(this.currentTime > 0 && !this.paused && !this.ended && this.readyState > 2);

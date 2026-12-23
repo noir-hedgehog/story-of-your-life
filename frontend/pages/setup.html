@@ -2,175 +2,140 @@
 
 <link rel="stylesheet" href="/resources/css/setup.css">
 
-<div class="page">
-	<div class="container container-tight py-4">
-		<div id="phase-open-repo" class="card card-md">
-			<div class="story-intro">
-				<img src="/resources/images/story-mark.svg" width="44" height="44" alt="">
-				<h1>你一生的故事</h1>
-				<p>把照片、对话和足迹，放回它们发生的那一天。</p>
-			</div>
-			<div class="hr-text hr-text-center hr-text-spaceless">新建或打开本地资料库</div>
-			<div class="card-body">
-
-				<div class="mb-3">
-					<div class="input-group">
-						<button type="button" class="btn system-folder-picker" data-bs-toggle="modal" data-bs-target="#modal-timeline-folder">
-							<svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-folders"
-								width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
-								fill="none" stroke-linecap="round" stroke-linejoin="round">
-								<path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-								<path
-									d="M9 4h3l2 2h5a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2">
-								</path>
-								<path d="M17 17v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2h2"></path>
-							</svg>
-							浏览
-						</button>
-						<input type="text" id="repo-path" class="form-control"
-							aria-label="资料库路径" placeholder="粘贴文件夹路径，或点击浏览" required>
-					</div>
-					<div class="form-hint">选择用来保存资料库的文件夹。若没有现成的资料库，创建前会请你确认。原始照片和聊天记录稍后再导入，请保留备份。</div>
+<main class="story-setup chamber">
+	<canvas class="mist" aria-hidden="true"></canvas>
+	<button id="begin-story" type="button" class="orbit" aria-label="触墨打开资料库">
+		<canvas class="ink" aria-hidden="true"></canvas>
+	</button>
+	<button type="button" id="skip-intro">轻触墨迹　·　跳过序章 →</button>
+	<div class="story-width" hidden>
+		<div class="setup-form">
+			<div id="phase-open-repo">
+				<div class="story-kicker" lang="en">STORY OF YOUR LIFE</div>
+				<h1>打开资料库</h1>
+				<p class="setup-note">把照片、对话和足迹，放回它们发生的那一天。</p>
+				<label for="repo-path" class="form-label">新建或打开本地资料库</label>
+				<div class="input-group">
+					<button type="button" class="btn system-folder-picker" data-bs-toggle="modal" data-bs-target="#modal-timeline-folder">
+						<svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-folders"
+							width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
+							fill="none" stroke-linecap="round" stroke-linejoin="round">
+							<path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+							<path
+								d="M9 4h3l2 2h5a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2">
+							</path>
+							<path d="M17 17v2a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2h2"></path>
+						</svg>
+						浏览
+					</button>
+					<input type="text" id="repo-path" class="form-control"
+						aria-label="资料库路径" placeholder="粘贴文件夹路径，或点击浏览" required>
 				</div>
+				<div class="form-hint">选择资料库的存放位置。新建前会请你确认，照片和聊天记录稍后导入，请保留原件。</div>
 			</div>
-		</div>
-
-		<div id="phase-repo-person" class="card card-md">
-			<div class="card-body text-center py-4 p-sm-5">
-				<!-- <img src="./static/illustrations/undraw_sign_in_e6hj.svg" height="120" class="mb-n2" alt=""> -->
-				<h1 class="mt-2">怎么称呼你？</h1>
-				<p class="text-secondary">只需填写名字。邮箱和电话可以帮助识别导入记录中的你，其他信息也可留空。</p>
-			</div>
-			<div class="hr-text hr-text-center hr-text-spaceless">个人资料</div>
-			<div class="card-body">
+			<div id="phase-repo-person">
+				<div class="story-kicker">个人资料</div>
+				<h1>怎么称呼你？</h1>
+				<p class="setup-note">只需填一个名字。邮箱和电话可以帮助识别记录中的你。</p>
 				<div class="mb-3">
 					<div class="form-label required">名字</div>
 					<input type="text" class="form-control" aria-label="名字" name="name" placeholder="姓名或昵称" required>
 					<div class="form-hint">用你常用的名字，方便区分同名联系人。</div>
 				</div>
 				<div class="mb-3">
-					<div class="form-label">出生日期</div>
-					<div class="row g-2">
-						<div class="col-5">
-							<select aria-label="出生月份" name="dob-month" class="form-select">
-								<option value="">月</option>
-								<option value="0">1 月</option>
-								<option value="1">2 月</option>
-								<option value="2">3 月</option>
-								<option value="3">4 月</option>
-								<option value="4">5 月</option>
-								<option value="5">6 月</option>
-								<option value="6">7 月</option>
-								<option value="7">8 月</option>
-								<option value="8">9 月</option>
-								<option value="9">10 月</option>
-								<option value="10">11 月</option>
-								<option value="11">12 月</option>
-							</select>
+					<details class="setup-optional">
+						<summary>补充个人资料（选填）</summary>
+						<div class="mb-3 mt-3">
+							<div class="form-label">出生日期</div>
+							<div class="row g-2">
+								<div class="col-5">
+									<select aria-label="出生月份" name="dob-month" class="form-select">
+										<option value="">月</option>
+										<option value="0">1 月</option>
+										<option value="1">2 月</option>
+										<option value="2">3 月</option>
+										<option value="3">4 月</option>
+										<option value="4">5 月</option>
+										<option value="5">6 月</option>
+										<option value="6">7 月</option>
+										<option value="7">8 月</option>
+										<option value="8">9 月</option>
+										<option value="9">10 月</option>
+										<option value="10">11 月</option>
+										<option value="11">12 月</option>
+									</select>
+								</div>
+								<div class="col-3">
+									<select aria-label="出生日" name="dob-day" class="form-select">
+										<option value="">日</option>
+										<option value="1">1</option>
+										<option value="2">2</option>
+										<option value="3">3</option>
+										<option value="4">4</option>
+										<option value="5">5</option>
+										<option value="6">6</option>
+										<option value="7">7</option>
+										<option value="8">8</option>
+										<option value="9">9</option>
+										<option value="10">10</option>
+										<option value="11">11</option>
+										<option value="12">12</option>
+										<option value="13">13</option>
+										<option value="14">14</option>
+										<option value="15">15</option>
+										<option value="16">16</option>
+										<option value="17">17</option>
+										<option value="18">18</option>
+										<option value="19">19</option>
+										<option value="20">20</option>
+										<option value="21">21</option>
+										<option value="22">22</option>
+										<option value="23">23</option>
+										<option value="24">24</option>
+										<option value="25">25</option>
+										<option value="26">26</option>
+										<option value="27">27</option>
+										<option value="28">28</option>
+										<option value="29">29</option>
+										<option value="30">30</option>
+										<option value="31">31</option>
+									</select>
+								</div>
+								<div class="col-4">
+									<select aria-label="出生年份" name="dob-year" class="form-select">
+										<option value="">年</option>
+									</select>
+								</div>
+							</div>
 						</div>
-						<div class="col-3">
-							<select aria-label="出生日" name="dob-day" class="form-select">
-								<option value="">日</option>
-								<option value="1">1</option>
-								<option value="2">2</option>
-								<option value="3">3</option>
-								<option value="4">4</option>
-								<option value="5">5</option>
-								<option value="6">6</option>
-								<option value="7">7</option>
-								<option value="8">8</option>
-								<option value="9">9</option>
-								<option value="10">10</option>
-								<option value="11">11</option>
-								<option value="12">12</option>
-								<option value="13">13</option>
-								<option value="14">14</option>
-								<option value="15">15</option>
-								<option value="16">16</option>
-								<option value="17">17</option>
-								<option value="18">18</option>
-								<option value="19">19</option>
-								<option value="20">20</option>
-								<option value="21">21</option>
-								<option value="22">22</option>
-								<option value="23">23</option>
-								<option value="24">24</option>
-								<option value="25">25</option>
-								<option value="26">26</option>
-								<option value="27">27</option>
-								<option value="28">28</option>
-								<option value="29">29</option>
-								<option value="30">30</option>
-								<option value="31">31</option>
-							</select>
+						<div class="mb-3">
+							<div class="form-label">出生地</div>
+							<input type="text" class="form-control" aria-label="出生地" name="birth_place" placeholder="城市">
 						</div>
-						<div class="col-4">
-							<select aria-label="出生年份" name="dob-year" class="form-select">
-								<option value="">年</option>
-							</select>
+						<div class="mb-3">
+							<div class="form-label">邮箱</div>
+							<input type="text" class="form-control" aria-label="邮箱" name="email" placeholder="you@yours.com">
 						</div>
-					</div>
+						<div>
+							<div class="form-label">电话号码</div>
+							<input type="text" class="form-control" aria-label="电话号码" name="phone" placeholder="123-456-7890">
+						</div>
+					</details>
 				</div>
-				<div class="mb-3">
-					<div class="form-label">出生地</div>
-					<input type="text" class="form-control" aria-label="出生地" name="birth_place" placeholder="城市">
-				</div>
-				<div class="mb-3">
-					<div class="form-label">邮箱</div>
-					<input type="text" class="form-control" aria-label="邮箱" name="email" placeholder="you@yours.com">
-				</div>
-				<div>
-					<div class="form-label">电话号码</div>
-					<input type="text" class="form-control" aria-label="电话号码" name="phone" placeholder="123-456-7890">
-				</div>
+				<label class="form-check">
+					<input id="semantic-features" class="form-check-input" type="checkbox">
+					<span class="form-check-label">启用语义搜索</span>
+					<div class="form-hint">可按含义查找相似内容。需要额外的本地模型、储存空间和计算资源。</div>
+				</label>
 			</div>
-			<div class="hr-text hr-text-center hr-text-spaceless">资料库设置</div>
-			<div class="card-body">
-				<div>
-					<label class="form-check">
-						<input id="semantic-features" class="form-check-input" type="checkbox">
-						<span class="form-check-label">启用语义搜索</span>
-						<div class="form-hint">可按含义查找相似内容。需要额外的本地模型、储存空间和计算资源。</div>
-					</label>
-				</div>
-			</div>
-		</div>
-
-
-
-
-		<p class="text-danger mt-3" role="alert" id="setup-error"></p>
-		<div class="row align-items-center mt-3">
-			<div class="col-4">
-				<div class="progress">
-					<div class="progress-bar" style="width: 25%" role="progressbar" aria-valuenow="25"
-						aria-valuemin="0" aria-valuemax="100" aria-label="第 1 步，共 2 步">
-						<span class="visually-hidden">第 1 步，共 2 步</span>
-					</div>
-				</div>
-			</div>
-			<div class="col">
-				<div class="btn-list justify-content-end">
-					<button type="button" id="continue" class="btn btn-primary">继续</button>
-				</div>
+			<p role="alert" id="setup-error"></p>
+			<div class="setup-bottom">
+				<button type="button" id="continue" class="btn btn-primary">继续</button>
+				<span class="setup-step" aria-label="第 1 步，共 2 步">01　/　02</span>
 			</div>
 		</div>
 	</div>
-
-	
-</div>
-
-
-
-
-
-
-
-
-
-
-
-
+</main>
 
 <div class="modal modal-blur fade" id="modal-create-confirm" tabindex="-1" role="dialog" aria-hidden="true">
 	<div class="modal-dialog modal-dialog-centered" role="document">
@@ -187,7 +152,7 @@
 							<a class="btn w-100" data-bs-dismiss="modal">换个文件夹</a>
 						</div>
 						<div class="col">
-							<a id="create-repo" class="btn btn-success w-100" data-bs-dismiss="modal">
+							<a id="create-repo" class="btn btn-primary w-100" data-bs-dismiss="modal">
 								<svg xmlns="http://www.w3.org/2000/svg"
 									class="icon icon-tabler icon-tabler-north-star" width="24" height="24"
 									viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none"

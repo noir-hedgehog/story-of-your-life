@@ -144,6 +144,17 @@ async function navigateSPA(addrBarDestination, scrollToTop) {
 			// replace page content
 			$('#page-content').innerHTML = data;
 
+			// Keep the navigation in sync after URL rewrites and browser history changes.
+			for (const link of $$('#navbar-menu a[href]')) {
+				const path = link.getAttribute('href');
+				const active = path === '/' ? destPath === '/pages/story.html' :
+					location.pathname === path || location.pathname.startsWith(path + '/');
+				if (active) link.setAttribute('aria-current', 'page');
+				else link.removeAttribute('aria-current');
+			}
+			const menu = $('#navbar-menu');
+			if (menu.classList.contains('show')) bootstrap.Collapse.getOrCreateInstance(menu, { toggle: false }).hide();
+
 			// adjust page title
 			const newTitleEl = $('body title');
 			if (newTitleEl) {

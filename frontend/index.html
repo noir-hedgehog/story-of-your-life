@@ -22,7 +22,7 @@
 
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-		<meta name="theme-color" content="#174b47">
+		<meta name="theme-color" content="#f7f7f7">
 
 		<link rel="icon" href="/resources/images/story-mark.svg" type="image/svg+xml">
 
@@ -80,6 +80,9 @@
 
 		<!-- individual page scripts -->
 		<script src="/resources/js/conversations.js"></script>
+		<script src="/resources/js/ink.js"></script>
+		<script src="/resources/js/ink-motion.js"></script>
+		<script src="/resources/js/story-detail.js"></script>
 		<script src="/resources/js/story.js"></script>
 		<script src="/resources/js/dashboard.js"></script>
 		<script src="/resources/js/entities.js"></script>
@@ -117,7 +120,7 @@
 		</div>
 
 		<div class="page">
-			<header class="application-bar navbar navbar-expand-md d-print-none">
+			<header class="application-bar navbar navbar-expand-lg d-print-none">
 				<div class="container-xl">
 
 					<div class="d-flex">
@@ -136,10 +139,10 @@
 					</div>
 			
 					<!-- Cluster of notifications, user info, and import button -->
-					<div class="navbar-nav flex-row order-md-last">
+					<div class="navbar-nav flex-row order-lg-last">
 						<!-- Notifications -->
 						<div class="nav-item dropdown d-flex me-3">
-							<a id="notifications-link" class="nav-link px-0" data-bs-toggle="dropdown" data-bs-auto-close="outside" tabindex="-1"
+							<a id="notifications-link" class="nav-link px-0" data-bs-toggle="dropdown" data-bs-auto-close="outside" tabindex="0"
 								aria-label="通知" title="通知">
 								<svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24"
 									stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round"
@@ -164,7 +167,7 @@
 						<!-- Jobs -->
 						<div class="nav-item dropdown d-flex me-3">
 							<a id="jobs-link" class="nav-link px-0" data-bs-toggle="dropdown"
-								tabindex="-1" aria-label="任务" title="任务">
+								tabindex="0" aria-label="任务" title="任务">
 								<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
 									stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
 									class="icon icon-tabler icons-tabler-outline icon-tabler-blocks">
@@ -188,7 +191,7 @@
 						<!-- User information -->
 						<div class="nav-item dropdown">
 							<a class="nav-link d-flex lh-1 px-2 p-0" data-bs-toggle="dropdown"
-								aria-label="个人菜单">
+								role="button" tabindex="0" aria-label="个人菜单">
 								<span id="repo-owner-avatar"></span>
 								<div class="d-none d-sm-block ps-2">
 									<div id="repo-owner-name"></div>
@@ -214,188 +217,23 @@
 						</div>
 					</div>
 
-					<!-- Main topbar navigation menu -->
-					<div class="collapse navbar-collapse" id="navbar-menu">
-						<div class="d-flex flex-column flex-md-row flex-fill align-items-stretch align-items-md-center">
-							<ul class="navbar-nav">
-								<li class="nav-item"><a href="/dashboard" class="nav-link">统计</a></li>
-			
-								<li class="nav-item dropdown">
-									<a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false">
-										<span class="nav-link-icon d-md-none d-lg-inline-block">
-											<svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-compass"
-												width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
-												fill="none" stroke-linecap="round" stroke-linejoin="round">
-												<path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-												<polyline points="8 16 10 10 16 8 14 14 8 16"></polyline>
-												<circle cx="12" cy="12" r="9"></circle>
-												<line x1="12" y1="3" x2="12" y2="5"></line>
-												<line x1="12" y1="19" x2="12" y2="21"></line>
-												<line x1="3" y1="12" x2="5" y2="12"></line>
-												<line x1="19" y1="12" x2="21" y2="12"></line>
-											</svg>
-										</span>
-										<span class="nav-link-title">
-											探索
-										</span>
-									</a>
-									<div class="dropdown-menu dropdown-menu-card"
-										style="min-width: 700px; --tblr-dropdown-border-width: 0;" data-bs-theme="light">
-										<div class="card">
-			
-			
-											<div class="row row-0">
-												<div class="col">
-													<div class="list-group list-group-flush explore-pages">
-			
-														<a href="/timeline" class="list-group-item list-group-item-action" data-preview="timeline.png">
-															<h4>
-																<svg xmlns="http://www.w3.org/2000/svg"
-																	class="icon icon-tabler icon-tabler-timeline me-1" width="24"
-																	height="24" viewBox="0 0 24 24" stroke-width="2"
-																	stroke="currentColor" fill="none" stroke-linecap="round"
-																	stroke-linejoin="round">
-																	<path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-																	<path d="M4 16l6 -7l5 5l5 -6"></path>
-																	<circle cx="15" cy="14" r="1"></circle>
-																	<circle cx="10" cy="9" r="1"></circle>
-																	<circle cx="4" cy="16" r="1"></circle>
-																	<circle cx="20" cy="8" r="1"></circle>
-																</svg>
-																时间线
-															</h4>
-															<div class="text-secondary">按日期和内容回看记录</div>
-														</a>
-			
-														<a href="/map" class="list-group-item list-group-item-action" data-preview="map.png">
-															<h4>
-																<svg xmlns="http://www.w3.org/2000/svg"
-																	class="icon icon-tabler icon-tabler-map-2 me-1" width="24"
-																	height="24" viewBox="0 0 24 24" stroke-width="2"
-																	stroke="currentColor" fill="none" stroke-linecap="round"
-																	stroke-linejoin="round">
-																	<path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-																	<line x1="18" y1="6" x2="18" y2="6.01"></line>
-																	<path d="M18 13l-3.5 -5a4 4 0 1 1 7 0l-3.5 5"></path>
-																	<polyline
-																		points="10.5 4.75 9 4 3 7 3 20 9 17 15 20 21 17 21 15">
-																	</polyline>
-																	<line x1="9" y1="4" x2="9" y2="17"></line>
-																	<line x1="15" y1="15" x2="15" y2="20"></line>
-																</svg>
-																地图
-															</h4>
-															<div class="text-secondary">在地图上查看足迹</div>
-														</a>
-			
-														<a href="/conversations" class="list-group-item list-group-item-action" data-preview="conversations.png">
-															<h4>
-																<svg xmlns="http://www.w3.org/2000/svg"
-																	class="icon icon-tabler icon-tabler-messages me-1" width="24"
-																	height="24" viewBox="0 0 24 24" stroke-width="2"
-																	stroke="currentColor" fill="none" stroke-linecap="round"
-																	stroke-linejoin="round">
-																	<path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-																	<path
-																		d="M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10">
-																	</path>
-																	<path d="M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2">
-																	</path>
-																</svg>
-																对话
-															</h4>
-															<div class="text-secondary">按联系人回顾消息</div>
-														</a>
-			
-														<a href="/gallery" class="list-group-item list-group-item-action" data-preview="gallery.png">
-															<h4>
-																<svg xmlns="http://www.w3.org/2000/svg"
-																	class="icon icon-tabler icon-tabler-layout-grid me-1" width="24"
-																	height="24" viewBox="0 0 24 24" stroke-width="2"
-																	stroke="currentColor" fill="none" stroke-linecap="round"
-																	stroke-linejoin="round">
-																	<path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-																	<rect x="4" y="4" width="6" height="6" rx="1"></rect>
-																	<rect x="14" y="4" width="6" height="6" rx="1"></rect>
-																	<rect x="4" y="14" width="6" height="6" rx="1"></rect>
-																	<rect x="14" y="14" width="6" height="6" rx="1"></rect>
-																</svg>
-																相册
-															</h4>
-															<div class="text-secondary">浏览照片和视频</div>
-														</a>
-			
-														<!-- TODO: calendar view... someday -->
-														<!-- <a href="/calendar" class="list-group-item list-group-item-action">
-															<h4>
-																<svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-calendar-event" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-																	<path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-																	<rect x="4" y="5" width="16" height="16" rx="2"></rect>
-																	<line x1="16" y1="3" x2="16" y2="7"></line>
-																	<line x1="8" y1="3" x2="8" y2="7"></line>
-																	<line x1="4" y1="11" x2="20" y2="11"></line>
-																	<rect x="8" y="15" width="2" height="2"></rect>
-																</svg>
-																Calendar
-															</h4>
-															<div class="text-secondary">See your content on a familiar calendar layout</div>
-														</a> -->
-			
-													</div>
-												</div>
-												<div class="col-4">
-													<img src="/resources/images/timeline.png" id="explore-page-preview" class="w-100 h-100 object-cover card-img-end">
-												</div>
-											</div>
-			
-			
-										</div>
-									</div>
-								</li>
-			
-								<li class="nav-item">
-									<a href="/items" class="nav-link">
-										<span class="nav-link-icon d-md-none d-lg-inline-block">
-											<svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-file-search"
-												width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
-												fill="none" stroke-linecap="round" stroke-linejoin="round">
-												<path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-												<path d="M14 3v4a1 1 0 0 0 1 1h4"></path>
-												<path d="M12 21h-5a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v4.5"></path>
-												<circle cx="16.5" cy="17.5" r="2.5"></circle>
-												<line x1="18.5" y1="19.5" x2="21" y2="22"></line>
-											</svg>
-										</span>
-										<span class="nav-link-title">
-											全部记录
-										</span>
-									</a>
-								</li>
-			
-								<li class="nav-item">
-									<a href="/entities" class="nav-link">
-										<span class="nav-link-icon d-md-none d-lg-inline-block">
-											<svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-user-search"
-												width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
-												fill="none" stroke-linecap="round" stroke-linejoin="round">
-												<path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-												<circle cx="12" cy="7" r="4"></circle>
-												<path d="M6 21v-2a4 4 0 0 1 4 -4h1"></path>
-												<circle cx="16.5" cy="17.5" r="2.5"></circle>
-												<path d="M18.5 19.5l2.5 2.5"></path>
-											</svg>
-										</span>
-										<span class="nav-link-title">
-											人物与对象
-										</span>
-									</a>
-								</li>
-							</ul>
-			
+					<nav class="collapse navbar-collapse" id="navbar-menu" aria-label="主导航">
+						<div class="navbar-nav">
+							<a class="nav-link" href="/">扉页</a>
+							<a class="nav-link" href="/timeline">时间线</a>
+							<a class="nav-link" href="/gallery">相册</a>
+							<a class="nav-link" href="/conversations">对话</a>
+							<a class="nav-link" href="/map">地图</a>
+							<div class="nav-item dropdown">
+								<button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">更多</button>
+								<div class="dropdown-menu" data-bs-theme="light">
+									<a href="/items" class="dropdown-item">全部记录</a>
+									<a href="/entities" class="dropdown-item">人物与对象</a>
+									<a href="/dashboard" class="dropdown-item">统计</a>
+								</div>
+							</div>
 						</div>
-					</div>
-					
-			
+					</nav>
 				</div>
 			</header>
 

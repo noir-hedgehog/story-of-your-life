@@ -19,6 +19,8 @@ function storyDate(key) {
 	return storyDayKey(date) === key ? date : null;
 }
 
+const storyLimit = 96;
+
 async function readStoryPage(search, key) {
 	// Exclude undated items even when sorting oldest first (SQLite NULLs sort first).
 	const base = { strict_start_timestamp: true, start_timestamp: '0001-01-01T00:00:00Z', inclusive: true };
@@ -37,7 +39,7 @@ async function readStoryPage(search, key) {
 	}
 	const { start, end } = storyDay(date);
 	const [day, previous, next] = await Promise.all([
-		search({ ...base, start_timestamp: start, end_timestamp: end, sort: 'ASC', limit: 4 }),
+		search({ ...base, start_timestamp: start, end_timestamp: end, sort: 'ASC', limit: storyLimit+1 }),
 		edge({ sort: 'DESC', end_timestamp: new Date(start.getTime()-1) }),
 		edge({ sort: 'ASC', start_timestamp: new Date(end.getTime()+1) })
 	]);
@@ -61,142 +63,272 @@ async function storyAnniversaries(search, start) {
 	return hits.filter(Boolean);
 }
 
-function storyItem(item, repo, preview) {
-	const media = { image: '照片', video: '视频', audio: '音频' };
-	const kind = media[item.data_type?.split('/')[0]] || itemTypeNames[item.classification] || '记录';
-	const row = document.createElement('li');
-	const link = document.createElement('a');
-	link.href = '/items/' + encodeURIComponent(repo) + '/' + item.id;
-	const time = document.createElement('time');
-	time.dateTime = item.timestamp;
-	time.textContent = new Date(item.timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-	const summary = document.createElement('span');
-	summary.textContent = kind;
-	if (preview) {
-		const text = item.data_type?.startsWith('text/plain') && item.data_text?.trim();
-		summary.textContent = text || item.filename || item.entity?.name || kind;
-		if (item.data_type?.startsWith('image/') && item.data_type !== 'image/gif') {
-			const src = itemImgSrc(item, true);
-			if (src.startsWith('/repo/')) {
-				const img = document.createElement('img');
-				img.alt = '';
-				img.onerror = () => img.remove();
-				img.src = src;
-				link.append(img);
-			}
-		}
-	}
-	const source = document.createElement('small');
-	source.textContent = ({ Calendar: '日历', Media: '媒体文件' })[item.data_source_title] || item.data_source_title || '本地资料库';
-	link.prepend(time);
-	link.append(summary, source);
-	row.append(link);
-	return row;
+function storyDistance(day, now = new Date()) {
+	// Count local calendar boundaries, including days spanning a clock change.
+	const ordinal = d => {
+		const utc = new Date(0);
+		utc.setUTCFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+		return utc.getTime() / 86400000;
+	};
+	const distance = ordinal(now) - ordinal(day);
+	if (!distance) return '今天';
+	return Math.abs(distance).toLocaleString('zh-CN') + (distance > 0 ? ' 天前' : ' 天后');
+}
+
+function storyDayFraction(date) {
+	return (date.getHours() * 60 + date.getMinutes()) / 1440;
+}
+
+// Keep neighbouring records together, including runs with the same timestamp.
+// The largest gaps separate strokes. Hours influence the nib, not its position.
+function storyMarks(key, items) {
+	const clips = items.slice(0,storyLimit);
+	const gaps = clips.slice(1).map((item,i) => ({
+		index: i+1, gap: new Date(item.timestamp) - new Date(clips[i].timestamp)
+	}));
+	const cuts = gaps.filter(g => g.gap > 0).sort((a,b) => b.gap-a.gap).slice(0,6)
+		.map(g => g.index).sort((a,b) => a-b);
+	if (!clips.length) return [];
+	const random = inkRandom(key);
+	const phase = random()*Math.PI*2;
+	const starts = [0,...cuts];
+	return starts.map((first,i) => {
+		const item = clips[first];
+		const fraction = storyDayFraction(new Date(item.timestamp));
+		const kind = /^(image|video)\//.test(item.data_type) ? 'image' :
+			({message:'voice', email:'voice', social:'voice', location:'path', event:'knot'})[item.classification] || 'nib';
+		return {
+			first, weight:(starts[i+1] ?? clips.length)-first, kind,
+			angle: phase + (i+(random()-.5)*.38)*2*Math.PI/starts.length,
+			pressure: .28+.65*random(), lean:(fraction-.5)*1.45
+		};
+	});
+}
+
+function storyStroke(marks, angle) {
+	// Cosine is continuous across the seam at ±π.
+	return marks.reduce((best,m) => Math.cos(angle-m.angle) > Math.cos(angle-best.angle) ? m : best);
 }
 
 async function renderStory() {
 	const root = document.querySelector('.story');
+	root.dispose?.();
 	const find = selector => root.querySelector(selector);
 	const repo = tlz.openRepos[0].instance_id;
 	const key = new URLSearchParams(location.search).get('day');
-	const cover = (label, title, detail) => {
-		find('#story-kicker').textContent = label;
-		find('#story-title').textContent = title;
-		find('#story-context').textContent = detail;
+	const search = params => app.SearchItems({repo,...params});
+	const stage = find('.story-stage');
+	const guide = find('#story-guide');
+	const title = find('#story-title');
+	const ink = find('.ink');
+	const catalog = find('#story-catalog');
+	const calendar = find('#story-calendar');
+	const preview = find('#story-preview');
+	const wheel = find('.ink-wheel');
+	const actions = find('#story-actions');
+	const back = find('.translation .back-day');
+	const focus = find('#story-focus');
+	const reading = find('#reading');
+	const selected = find('#story-selected');
+	const prev = find('#story-prev'), next = find('#story-next');
+	const keys = new AbortController();
+	let page, marks, motion, stamp, hint, origin, current = 0, turning = false;
+	let mode = 'face', privateMode = load('story-type-only') === true;
+	root.dispose = () => {
+		keys.abort();
+		motion?.dispose();
+		selected.replaceChildren();
 	};
+	inkMist(find('.mist'));
+	actions.replaceChildren();
+	delete root.dataset.empty;
+
 	function action(href, label) {
 		const link = document.createElement('a');
 		link.href = href;
 		link.textContent = label;
-		find('#story-actions').append(link);
+		actions.append(link);
 	}
+	function show(name) {
+		mode = root.dataset.mode = name;
+		const open = name === 'focus';
+		const panel = name === 'index' || name === 'dates';
+		find('#story-dates').hidden = name !== 'dates';
+		find('#story-index').hidden = name !== 'index';
+		stage.hidden = find('.translation').hidden = panel;
+		catalog.setAttribute('aria-expanded',name === 'index');
+		catalog.hidden = name === 'dates';
+		const count = Math.min(page?.items?.length || 0,storyLimit);
+		preview.hidden = !count || panel;
+		preview.setAttribute('aria-pressed',privateMode);
+		calendar.hidden = !page?.start || open;
+		actions.hidden = open;
+		back.hidden = !open;
+		wheel.disabled = !page?.start;
+		wheel.setAttribute('aria-label',open ? '回到墨字' : count ? '触碰墨迹，读一笔' : '这一天没有记录');
+		title.textContent = stamp;
+		guide.textContent = open ? (current+1)+'　/　'+count : hint;
+		prev.hidden = open ? count < 2 : !page?.previous;
+		next.hidden = open ? count < 2 : !page?.next;
+		prev.setAttribute('aria-label',open ? '上一条' : '上一个有记录的日子');
+		next.setAttribute('aria-label',open ? '下一条' : '下一个有记录的日子');
+	}
+	function clearDetail() {
+		focus.hidden = true;
+		reading.textContent = '';
+		selected.replaceChildren();
+	}
+	function returnInk(instant = false) {
+		clearDetail();
+		show('face');
+		motion.read(null, origin, () => { delete root.dataset.returning; }, instant);
+		if (ink.dataset.state === 'flow') root.dataset.returning = 'true';
+	}
+	function readClip(i, angle, instant = false) {
+		clearDetail();
+		delete root.dataset.returning;
+		current = i;
+		origin = angle;
+		const item = page.items[i];
+		const word = storyReading(item,privateMode);
+		// When the reading is already complete, keep the line near the optical centre.
+		stage.classList.toggle('brief',privateMode || item.data_text?.trim() === word);
+		show('focus');
+		motion.read(word, angle, () => {
+			reading.textContent = word;
+			selected.replaceChildren(storyDetail(item,repo,privateMode));
+			focus.hidden = false;
+			focus.scrollTop = 0;
+		},instant);
+	}
+	function toggle(angle) {
+		if (mode === 'focus') returnInk();
+		else if (root.dataset.returning) readClip(current,origin);
+		else if (mode === 'face' && marks.length) {
+			const stroke = angle == null ? marks[0] : storyStroke(marks,angle);
+			readClip(stroke.first,angle ?? stroke.angle);
+		}
+	}
+	function turn(forward) {
+		if (!page?.start || turning) return;
+		if (mode === 'focus') {
+			const n = Math.min(page.items.length,storyLimit);
+			if (n < 2) return;
+			const i = (current + (forward ? 1 : -1) + n)%n;
+			readClip(i,marks.findLast(m => m.first<=i).angle,true);
+		} else if (mode === 'face') {
+			const when = forward ? page.next : page.previous;
+			if (!when) {
+				guide.textContent = forward ? '已是最近的一天' : '已是最早的一天';
+				return;
+			}
+			turning = true;
+			navigateSPA('/?day='+storyDayKey(new Date(when)),true);
+		}
+	}
+	function closeLayer() {
+		if (mode === 'focus') {
+			returnInk();
+			wheel.focus();
+		} else if (mode === 'index' || mode === 'dates') {
+			const target = mode === 'index' ? catalog : calendar;
+			show('face');
+			target.focus();
+		}
+	}
+	catalog.onclick = () => {
+		if (mode === 'index') return closeLayer();
+		if (mode === 'focus' || root.dataset.returning) returnInk(true);
+		show('index');
+		find('#story-index a').focus();
+	};
+	calendar.onclick = () => {
+		show('dates');
+		find('#story-picker').focus();
+	};
+	find('#catalog-back').onclick = back.onclick = find('#story-dates .back-day').onclick = closeLayer;
+	prev.onclick = () => turn(false);
+	next.onclick = () => turn(true);
+	preview.onclick = () => {
+		privateMode = !privateMode;
+		store('story-type-only',String(privateMode));
+		if (mode === 'focus') readClip(current,origin,true);
+		else if (root.dataset.returning) returnInk(true);
+		else show('face');
+	};
+	document.addEventListener('keydown', e => {
+		if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || document.querySelector('.modal.show')) return;
+		if (e.key === 'Escape') return closeLayer();
+		if (e.target.closest('input,textarea,select,audio,video') || !page?.start ||
+			!['face','focus'].includes(mode) || !['ArrowLeft','ArrowRight'].includes(e.key)) return;
+		e.preventDefault();
+		turn(e.key === 'ArrowRight');
+	}, {signal:keys.signal});
 
 	try {
-		const search = params => app.SearchItems({ repo, ...params });
-		const page = await readStoryPage(search, key);
-		if (!root.isConnected) return;
-		find('#story-actions').replaceChildren();
+		page = await readStoryPage(search,key);
+		if (!root.isConnected || keys.signal.aborted) return;
 		if (!page.start) {
-			root.dataset.empty = 'true';
-			if (page.undated) {
-				cover('资料已收好', '还没有带日期的记录', '可以先在全部记录里查看，或导入保留了拍摄时间的照片。');
-				action('/items', '查看全部记录');
-			} else {
-				cover('序章', '从一张照片开始', '导入带拍摄日期的照片，就能从那一天读起。');
-			}
-			action('/import', '导入本地文件');
-			action('/', '重新读取');
+			root.dataset.empty = '';
+			motion = inkMotion(ink,inkGlyph(ink,'prologue',[]));
+			stamp = page.undated ? '尚无日期' : '从一张照片开始';
+			action('/import','导入本地文件　→');
+			if (page.undated) action('/items','全部记录');
+			hint = '照片、日历和对话，会在这里留下墨迹';
+			show('face');
 			return;
 		}
-
-		const { start, previous, next, items } = page;
-		const title = start.toLocaleDateString('zh-CN', { dateStyle: 'long' });
-		const weekday = start.toLocaleDateString('zh-CN', { weekday: 'long' });
-		let label = '故事中的一天';
-		if (!items.length) label = '空白页';
-		else if (!previous && !next) label = '第一页';
-		else if (!next) label = '最近的一页';
-		else if (!previous) label = '第一页';
-		const detail = !items.length ? '这一天没有记录。可以翻到前后有记录的日子。' :
-			items.length > 3 ? '先读前 3 条，打开时间线查看更多。' : '这一天有 ' + items.length + ' 条记录。';
-		cover(label + '　/　' + weekday, title, detail);
-		if (items.length) action('/timeline?start=' + dateToUnixSec(start), '打开当天时间线');
-		if (previous) action('/?day=first', '翻到最早');
-		if (next || !items.length) action('/', '回到最近');
-		const picker = document.createElement('input');
-		picker.type = 'date';
-		picker.value = storyDayKey(start);
-		picker.setAttribute('aria-label', '选择日期');
+		const {start,previous,items} = page;
+		const date = storyDayKey(start);
+		marks = storyMarks(date,items);
+		stamp = date.replaceAll('-', '.');
+		title.className = 'story-date';
+		title.setAttribute('aria-label',start.toLocaleDateString('zh-CN',{dateStyle:'long'})+'，'+storyDistance(start));
+		if (items.length) {
+			action('/timeline?start='+dateToUnixSec(start),(items.length>storyLimit?storyLimit+'+':items.length)+' 个片段　↗');
+			hint = '轻触墨迹读一笔　·　旋转翻日';
+		} else {
+			hint = '这一天没有记录';
+		}
+		motion = inkMotion(ink,inkGlyph(ink,date,marks));
+		inkGestures(wheel,motion,toggle,turn);
+		const picker = find('#story-picker');
+		picker.value = date;
 		picker.onchange = () => {
-			if (storyDate(picker.value)) navigateSPA('/?day=' + picker.value, true);
+			if (storyDate(picker.value)) navigateSPA('/?day='+picker.value,true);
 		};
-		find('#story-actions').append(picker);
-		find('#story-day').hidden = false;
-		const lookBack = find('#story-years');
-		lookBack.hidden = !previous;
-		lookBack.onclick = async () => {
-			const results = find('#story-matches');
-			lookBack.disabled = true;
-			results.textContent = '查找中…';
+		const years = find('#story-years');
+		years.hidden = !previous;
+		years.onclick = async () => {
+			const result = find('#story-matches');
+			years.disabled = true;
+			result.textContent = '查找中…';
 			try {
-				const years = await storyAnniversaries(search, start);
-				results.textContent = years.length ? '' : '过去五年，这一天没有记录。';
-				for (const date of years) {
+				const dates = await storyAnniversaries(search,start);
+				result.textContent = dates.length ? '' : '前五年同日没有记录';
+				for (const d of dates) {
 					const link = document.createElement('a');
-					link.href = '/?day=' + storyDayKey(date);
-					link.textContent = '同日 · ' + date.toLocaleDateString('zh-CN', { dateStyle: 'long' });
-					results.append(link);
+					link.href = '/?day='+storyDayKey(d);
+					link.textContent = d.getFullYear()+' 年';
+					link.title = d.toLocaleDateString('zh-CN',{dateStyle:'long'});
+					result.append(link);
 				}
-				lookBack.hidden = true;
+				years.hidden = true;
 			} catch {
-				results.textContent = '查询未完成，请重试。';
-				lookBack.disabled = false;
+				result.textContent = '查找失败，请重试';
+				years.disabled = false;
 			}
 		};
-		find('.story-heading').hidden = !items.length;
-		const toggle = find('#story-preview');
-		const draw = show => {
-			toggle.setAttribute('aria-pressed', String(show));
-			toggle.textContent = show ? '隐藏内容预览' : '显示内容预览';
-			find('#story-items').replaceChildren(...items.slice(0, 3).map(item => storyItem(item, repo, show)));
-		};
-		toggle.onclick = () => draw(toggle.getAttribute('aria-pressed') !== 'true');
-		draw(false);
-		for (const [selector, stamp, prefix, suffix] of [
-			['#story-prev', previous, '← ', ''], ['#story-next', next, '', ' →']
-		]) {
-			if (!stamp) continue;
-			const date = new Date(stamp);
-			const link = find(selector);
-			link.hidden = false;
-			link.href = '/?day=' + storyDayKey(date);
-			link.textContent = prefix + date.toLocaleDateString('zh-CN', { dateStyle: 'long' }) + suffix;
-		}
-	} catch {
-		cover('读取中断', '暂时无法翻开这一页', '请检查本地服务和资料库是否已打开。');
-		find('#story-day').hidden = true;
-		find('#story-actions').replaceChildren();
-		action(location.pathname + location.search, '重试');
-		action('/items', '查看全部记录');
+		show('face');
+	} catch (error) {
+		if (!root.isConnected || keys.signal.aborted) return;
+		console.error('Could not render story',error);
+		stamp = '暂时无法翻开';
+		hint = '';
+		page = null;
+		actions.replaceChildren();
+		action(location.pathname+location.search,'重试');
+		action('/items','全部记录');
+		show('face');
 	}
 }

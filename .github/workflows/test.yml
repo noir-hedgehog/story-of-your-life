@@ -24,7 +24,7 @@ jobs:
         uses: ./.github/actions/compile-libvips-linux
 
       - name: Check story navigation
-        run: node --test tests/story.test.cjs
+        run: node --test tests/*.test.cjs
 
       - name: Run tests
         run: go test ./...

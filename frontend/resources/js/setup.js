@@ -1,21 +1,20 @@
 let emptyRepo;
 let proposedPath;
 
+function openStorySetup() {
+	document.querySelector('.story-setup .story-width').hidden = false;
+	const start = document.querySelector('#begin-story');
+	start.dispose?.();
+	start.hidden = true;
+	document.querySelector('#skip-intro').hidden = true;
+}
+
 function advanceToPersonForm() {
+	openStorySetup();
 	replace('#phase-open-repo', '#phase-repo-person');
-	const progress = $('.progress-bar');
-	progress.style.width = '75%';
-	progress.setAttribute('aria-valuenow', '75');
-	progress.setAttribute('aria-label', '第 2 步，共 2 步');
-	progress.firstElementChild.textContent = '第 2 步，共 2 步';
-	$('#continue').innerHTML = `
-	<svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-device-floppy" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-		<path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-		<path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2"></path>
-		<circle cx="12" cy="14" r="2"></circle>
-		<polyline points="14 4 14 8 8 8 8 4"></polyline>
-	</svg>
-	保存并打开`;
+	$('.setup-step').textContent = '02　/　02';
+	$('.setup-step').setAttribute('aria-label', '第 2 步，共 2 步');
+	$('#continue').textContent = '保存并打开';
 
 	new TomSelect("[name=email]",{
 		persist: false,

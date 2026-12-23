@@ -1,29 +1,50 @@
 <title>扉页</title>
-<main class="story" aria-labelledby="story-title">
-	<section class="story-cover">
-		<div class="story-kicker" id="story-kicker">你一生的故事</div>
-		<h2 id="story-title" aria-live="polite">正在翻页…</h2>
-		<p id="story-context"></p>
-		<div class="story-actions" id="story-actions"></div>
-	</section>
-	<section id="story-day" hidden>
-		<div class="story-heading">
-			<h3>这一天的片段</h3>
-			<button type="button" class="story-link" id="story-preview" aria-pressed="false">显示内容预览</button>
+<main class="story chamber" aria-label="你一生的故事" data-mode="face">
+	<canvas class="mist" aria-hidden="true"></canvas>
+	<header class="story-head">
+		<div class="inscription">你一生的故事<small lang="en">STORY OF YOUR LIFE</small></div>
+		<button id="story-preview" aria-pressed="false" hidden>
+			<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-strike" d="M4 4l16 16"/></svg>
+			<span>只读类型</span>
+		</button>
+		<button id="story-catalog" aria-expanded="false" aria-controls="story-index">目录 <i></i></button>
+	</header>
+	<div class="story-stage">
+		<div class="orbit">
+			<button class="ink-wheel" aria-label="触碰墨迹，读一笔" aria-describedby="story-guide" disabled>
+				<canvas class="ink" aria-hidden="true"></canvas>
+			</button>
 		</div>
-		<ol id="story-items"></ol>
-		<nav class="story-turn" aria-label="翻到有记录的日子">
-			<a id="story-prev" hidden></a>
-			<button type="button" id="story-years" class="story-link" hidden>往年这一天 · 近五年</button>
-			<span id="story-matches" aria-live="polite"></span>
-			<a id="story-next" hidden></a>
-		</nav>
-	</section>
-	<nav class="story-index" aria-label="从这里开始">
-		<a href="/timeline"><small>01</small>时间线<span>按日期回看</span></a>
-		<a href="/gallery"><small>02</small>相册<span>照片与视频</span></a>
-		<a href="/conversations"><small>03</small>对话<span>和谁聊过天</span></a>
-		<a href="/map"><small>04</small>地图<span>去过的地方</span></a>
-		<a href="/dashboard"><small>05</small>统计<span>资料概览</span></a>
+		<section id="story-focus" aria-live="polite" hidden>
+			<span class="visually-hidden" id="reading"></span>
+			<div id="story-selected"></div>
+		</section>
+	</div>
+	<div class="translation">
+		<button id="story-calendar" hidden aria-controls="story-dates">
+			<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18v15H3zM3 11h18M8 3v5m8-5v5"/></svg>日期
+		</button>
+		<div class="turn">
+			<button id="story-prev" hidden>←</button>
+			<h1 id="story-title" aria-live="polite"></h1>
+			<button id="story-next" hidden>→</button>
+			<span id="story-guide" role="status"></span>
+		</div>
+		<div id="story-actions"></div>
+		<button class="back-day" hidden>回到墨字</button>
+	</div>
+	<nav id="story-index" aria-label="目录" hidden>
+		<a href="/import">导入</a><a href="/timeline">时间线</a><a href="/gallery">相册</a>
+		<a href="/map">地图</a><a href="/conversations">对话</a><a href="/items">全部记录</a>
+		<a href="/entities">人物</a><a href="/dashboard">统计</a><a href="/settings">设置</a>
+		<button id="catalog-back">返回</button>
 	</nav>
+	<section id="story-dates" hidden>
+		<label for="story-picker">跳到这一天</label>
+		<input id="story-picker" type="date">
+		<div><a href="/?day=first">最早</a><a href="/">最近</a></div>
+		<button id="story-years">往年这一天</button>
+		<div id="story-matches" role="status"></div>
+		<button class="back-day">返回</button>
+	</section>
 </main>

@@ -1,31 +1,41 @@
-.navbar {
-	display: none;
+#phase-repo-person, #setup-error:empty { display:none }
+.story-setup {
+	display:grid;
+	place-items:center;
+	min-height:100dvh;
+	padding-block:60px;
 }
-
-#phase-repo-person {
-	display: none;
+.story-setup .orbit { --size:min(102vw,calc(100dvh - 108px),1240px); top:47% }
+#skip-intro {
+	position:absolute;
+	bottom:var(--margin);
+	font-size:13px;
+	letter-spacing:.14em;
 }
-
-#phase-open-repo, #phase-repo-person {
-	border-radius: 20px;
-	border-color: #e2ded2;
-	box-shadow: 0 16px 60px #244f4610;
-	overflow: hidden;
+.setup-form { width:min(100%,420px); margin:auto; color:var(--ink); animation:resolve-ink .45s both }
+#continue::after { content:"→" }
+.story-setup h1 {
+	font: 600 clamp(36px, 4.1vw, 60px)/1.4 var(--story-serif);
+	letter-spacing: .13em;
+	margin: 18px 0 10px;
 }
-.story-intro {
-	padding: 36px 8% 43.6%;
-	border-radius: 0;
-	color: var(--story-ink);
+.story-setup .story-kicker { font: 12px var(--story-mono); letter-spacing: .19em }
+.setup-note { font: 16px/1.8 var(--story-serif); color: #494949; letter-spacing: .035em; margin-bottom: 44px }
+.story-setup .form-label { font-size: 14px; letter-spacing: .035em; margin-bottom: 10px }
+.story-setup .form-control, .story-setup .form-select, .story-setup .btn {
+	background: #ffffffb0;
+	border-color: #c3c3c3;
+	color: var(--ink);
+	box-shadow: none;
+	min-height: 44px;
 }
-.story-intro h1 {
-	font: 700 clamp(26px, 6vw, 36px)/1.4 var(--story-serif);
-	letter-spacing: .07em;
-	margin: 16px 0 6px;
-}
-.story-intro p { line-height: 1.8 }
-#phase-open-repo .form-hint { line-height: 1.8; margin-top: 16px }
-#continue { background: var(--story-ink); color: white; min-width: 110px }
-#setup-error:empty { display: none }
-
-#phase-open-repo .hr-text { margin: 24px auto 0; color: var(--story-ink) }
-#phase-open-repo .card-body { padding-block: 20px 12px }
+.story-setup .form-control:focus { border-color: #444 }
+.story-setup .form-control::placeholder { color: #767676 }
+.story-setup .form-hint { color: #565656; font-size: 13px; margin: 12px 0 0; line-height: 1.85 }
+.setup-optional { padding-block: 12px; border-block: 1px solid #ccc }
+.setup-optional summary { cursor: pointer; font-size: 14px }
+.setup-optional .ts-control { min-height: 40px }
+.setup-bottom { display: flex; align-items: center; gap: 32px; margin-top: 30px }
+#continue { background: var(--ink); color: white; min-width: 144px; gap: 32px; border: none }
+.setup-step { font: 12px var(--story-mono); color: #555 }
+#setup-error { font-weight: 600; margin-top: 12px; border-left: 2px solid; padding-left: 10px }

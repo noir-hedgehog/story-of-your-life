@@ -1,7 +1,8 @@
 // render functions should be synchronous (async should be awaited) so that the page load isn't janky.
 tlz.pageControllers = {
 	"/pages/story.html": {
-		render() { return renderStory(); }
+		render() { return renderStory(); },
+		unload() { document.querySelector('.story')?.dispose?.(); }
 	},
 	"/pages/conversations.html": {
 		async load() {
@@ -13,24 +14,8 @@ tlz.pageControllers = {
 	},
 
 	"/pages/dashboard.html": {
-		load() {
-			$('.navbar').classList.add('navbar-overlap');
-			$('.navbar').dataset.bsTheme = "dark";
-
-			const ctaButton = $('.nav-item .btn-outline-primary');
-			ctaButton.classList.remove('btn-outline-primary');
-			ctaButton.classList.add('btn-primary');
-		},
 		async render() {
 			await renderDashboard();
-		},
-		unload() {
-			$('.navbar').classList.remove('navbar-overlap');
-			delete($('.navbar').dataset.bsTheme);
-
-			const ctaButton = $('.nav-item .btn-primary');
-			ctaButton.classList.remove('btn-primary');
-			ctaButton.classList.add('btn-outline-primary');
 		}
 
 		// TODO: build a real dashboard, you fool
@@ -90,6 +75,23 @@ tlz.pageControllers = {
 
 	"/pages/setup.html": {
 		async load() {
+			const setup = document.querySelector('.story-setup');
+			inkMist(setup.querySelector('.mist'));
+			const motion = openingInk(setup.querySelector('.ink'));
+			const start = setup.querySelector('#begin-story'), skip = setup.querySelector('#skip-intro');
+			skip.onclick = () => {
+				openStorySetup();
+				setup.querySelector('#repo-path').focus();
+			};
+			start.onclick = event => {
+				if (start.dataset.open) return skip.click();
+				const box = start.getBoundingClientRect();
+				const x = (event.clientX-box.x)/box.width, y = (event.clientY-box.y)/box.height;
+				if (event.detail && !motion.hit(x,y)) return;
+				start.dataset.open = 'true';
+				skip.textContent = '打开资料库　→';
+				motion.read('你一生的故事',Math.atan2(y-.5,x-.5));
+			};
 			// fill out year picker
 			const startYear = new Date().getFullYear() - 10;
 			for (let year = startYear; year > startYear - 110; year--) {
@@ -296,14 +298,10 @@ tlz.pageControllers = {
 	},
 
 	"/pages/job.html": {
-		load() {
-			$('.navbar').classList.add('navbar-overlap');
-		},
 		async render() {
 			jobPageMain();
 		},
 		unload() {
-			$('.navbar').classList.remove('navbar-overlap');
 			clearInterval(jobThroughputInterval); // stop trying to update the chart
 		}
 	},
