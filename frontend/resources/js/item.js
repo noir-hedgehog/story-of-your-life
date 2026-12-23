@@ -24,7 +24,8 @@ async function itemPageMain() {
 	console.log("RESULT:", results);
 	
 	const item = results.items[0];
-	const dt = DateTime.fromISO(item.timestamp, { setZone: true });
+	const original = DateTime.fromISO(item.timestamp, { setZone: true, locale: 'zh-CN' });
+	const dt = original.toLocal();
 	
 	const {hourAngle, minuteAngle} = clockArms(dt.hour, dt.minute);
 	$('#time .hour-hand').setAttribute('transform', `rotate(${hourAngle} 12 12)`);
@@ -67,10 +68,15 @@ async function itemPageMain() {
 		$('#entity-link').href = `/entities/${repoID}/${item.entity.id}`;
 	}
 
-	const tsDisplay = itemTimestampDisplay(item);
+	const tsDisplay = itemTimestampDisplay(item, undefined, true);
 	if (tsDisplay.dateWithWeekday) {
 		$('#item-date').innerText = tsDisplay.dateWithWeekday;
 		$('#item-relative-time').innerText = dt.toRelative();
+		if (original.offset !== dt.offset) {
+			const source = document.createElement('div');
+			source.textContent = '原始时间 ' + original.toFormat('yyyy-MM-dd HH:mm ZZ');
+			$('#item-relative-time').after(source);
+		}
 	} else {
 		$('#item-date').parentElement.remove();
 		$('#item-relative-time').remove();
@@ -83,7 +89,7 @@ async function itemPageMain() {
 
 	const itemClass = tlz.itemClassIconAndLabel(item);
 	$('#item-class-icon').innerHTML = itemClass.icon;
-	$('#item-class-label').innerText = itemClass.label;
+	$('#item-class-label').innerText = itemTypeNames[item.classification] || itemClass.label;
 
 	if (item.data_type?.startsWith("image/")) {
 		$('#item-type-label').innerText = "picture";

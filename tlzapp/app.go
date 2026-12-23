@@ -458,7 +458,7 @@ func (app *App) serve() error {
 		resp, err := client.Do(req)
 		if err == nil {
 			resp.Body.Close()
-			if resp.Header.Get("Server") == "Timelinize" {
+			if resp.Header.Get("Server") == serverName {
 				return nil
 			}
 		}
@@ -488,7 +488,7 @@ func (app *App) serverRunning() bool {
 		return false
 	}
 	resp.Body.Close()
-	return resp.Header.Get("Server") == "Timelinize"
+	return resp.Header.Get("Server") == serverName
 }
 
 // openRepos opens all timeline repositories in the current configuration.
@@ -544,6 +544,8 @@ var (
 const lowestErrorStatus = 400
 
 const osWindows = "windows"
+
+const serverName = "StoryOfYourLife"
 
 const defaultAdminAddr = "127.0.0.1:12002"
 

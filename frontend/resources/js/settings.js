@@ -12,7 +12,7 @@ function changeSettingsTab(target) {
 	});
 	$(target).classList.remove('d-none');
 
-	document.title = `Settings - ${$('h2', target).textContent}`;
+	document.title = `${$('h2', target).textContent} · 设置 · 你一生的故事`;
 
 	// FIXME: For some reason this causes a duplicate history entry to be added, but after navigating again it disappears
 	window.history.pushState(null, null, target);

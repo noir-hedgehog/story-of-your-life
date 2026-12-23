@@ -35,7 +35,7 @@ const mutationObs = new MutationObserver(function(mutations) {
 
 function addrBarPathToPagePath(userFriendlyPath) {
 	if (userFriendlyPath == "/") {
-		userFriendlyPath = "/dashboard"
+		userFriendlyPath = "/story"
 	}
 	return `/pages${userFriendlyPath}.html`;
 }
@@ -79,7 +79,7 @@ async function navigateSPA(addrBarDestination, scrollToTop) {
 		console.log(`repository ${tlz.openRepos[0].instance_id} has no owner; redirecting to setup`);
 		addrBarDestination = "/setup";
 	} else if (addrBarDestination.startsWith("/setup")) {
-		console.log("repository is already open and non-empty; redirecting to dashboard");
+		console.log("repository is already open and non-empty; redirecting to story");
 		addrBarDestination = "/";
 	}
 	
@@ -147,7 +147,7 @@ async function navigateSPA(addrBarDestination, scrollToTop) {
 			// adjust page title
 			const newTitleEl = $('body title');
 			if (newTitleEl) {
-				$('head title').innerText = newTitleEl.innerText;
+				$('head title').innerText = newTitleEl.textContent + ' · 你一生的故事';
 				newTitleEl.remove();
 			}
 
@@ -165,7 +165,7 @@ async function navigateSPA(addrBarDestination, scrollToTop) {
 
 			// Render item classification filter dropdowns
 			$$('.filter .tl-item-class-dropdown').forEach(e => {
-				renderFilterDropdown(e, "Types", 'item_classes');
+				renderFilterDropdown(e, "类型", 'item_classes');
 			});
 
 			await queryStringToFilter();

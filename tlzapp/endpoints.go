@@ -281,20 +281,20 @@ func (app *App) CommandLineHelp() string {
 
 	sb := new(strings.Builder)
 
-	sb.WriteString(`Timelinize is an application to curate your portion of the global digital record by organizing
-your own data on your own computer.
+	sb.WriteString(`你一生的故事 · Story of Your Life
+A local timeline for your photos, conversations and places, based on Timelinize.
 
-It consists of a server, command line client, and web client. Timelinize can be used via a web
+It consists of a server, command line client, and web client. The application can be used via a web
 page / GUI, command line (CLI), or HTTP JSON API. The CLI and API have symmetric commands
 (inputs and outputs).
 
 Usage:
-  timelinize [command] [args...]
+  story-of-your-life [command] [args...]
 
 Examples:
-  $ timelinize
-  $ timelinize serve
-  $ timelinize search-items --repo ... --data-text ...
+  $ story-of-your-life
+  $ story-of-your-life serve
+  $ story-of-your-life search-items --repo ... --data-text ...
 
 Available Commands:`)
 

@@ -57,7 +57,7 @@ func (s server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	rec := caddyhttp.NewResponseRecorder(w, nil, nil) // TODO: what other places do we pull in Caddy? Maybe we can strip this down and inline it or something...
 
-	w.Header().Set("Server", "Timelinize")
+	w.Header().Set("Server", serverName)
 
 	var err error
 	defer func() {

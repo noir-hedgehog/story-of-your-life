@@ -377,6 +377,11 @@ function connectLog() {
 
 			// update UI elements that portray this job
 			jobProgressUpdate(job);
+			const emptyCover = $('.story[data-empty]');
+			if (emptyCover && job.repo_id === tlz.openRepos[0]?.instance_id && job.type === 'import' && job.state === 'succeeded') {
+				delete emptyCover.dataset.empty;
+				renderStory();
+			}
 
 			return;
 		}

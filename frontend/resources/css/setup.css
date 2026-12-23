@@ -6,6 +6,26 @@
 	display: none;
 }
 
-.logo {
-	max-width: 150px;
+#phase-open-repo, #phase-repo-person {
+	border-radius: 20px;
+	border-color: #e2ded2;
+	box-shadow: 0 16px 60px #244f4610;
+	overflow: hidden;
 }
+.story-intro {
+	padding: 36px 8% 43.6%;
+	border-radius: 0;
+	color: var(--story-ink);
+}
+.story-intro h1 {
+	font: 700 clamp(26px, 6vw, 36px)/1.4 var(--story-serif);
+	letter-spacing: .07em;
+	margin: 16px 0 6px;
+}
+.story-intro p { line-height: 1.8 }
+#phase-open-repo .form-hint { line-height: 1.8; margin-top: 16px }
+#continue { background: var(--story-ink); color: white; min-width: 110px }
+#setup-error:empty { display: none }
+
+#phase-open-repo .hr-text { margin: 24px auto 0; color: var(--story-ink) }
+#phase-open-repo .card-body { padding-block: 20px 12px }

@@ -83,6 +83,7 @@ function assignJobElements(containerElem, job) {
 	const jobIDClass = `job-id-${job.id}`;
 	for (const elem of $$(`
 		.job-title,
+		.job-read-story,
 		.job-icon,
 		.job-name,
 		.job-name-suffix,
@@ -115,6 +116,13 @@ function assignJobElements(containerElem, job) {
 }
 
 function jobProgressUpdate(job) {
+	// A final log line may omit state. Preserve the last explicit status.
+	if (job.state && job.type === 'import') {
+		for (const link of $$(`.job-read-story.job-id-${job.id}`)) {
+			link.classList.toggle('d-none', job.state !== 'succeeded');
+		}
+	}
+
 	// update live job stats (for charts, etc)
 	const seriesName = "Graphs"; // TODO: customize per job type
 	if (!tlz.jobStats[job.id]) {
@@ -149,10 +157,10 @@ function jobProgressUpdate(job) {
 	if (job.type == "import")
 	{
 		for (const elem of $$(`.job-title.job-id-${job.id}`)) {
-			elem.innerText = "Import job";
+			elem.innerText = "导入任务";
 		}
 		for (const elem of $$(`.job-name.job-id-${job.id}`)) {
-			elem.innerText = "Import";
+			elem.innerText = "导入";
 		}
 		for (const elem of $$(`.job-icon.job-id-${job.id}`)) {
 			elem.innerHTML = `
@@ -171,10 +179,10 @@ function jobProgressUpdate(job) {
 	else if (job.type == "thumbnails")
 	{
 		for (const elem of $$(`.job-title.job-id-${job.id}`)) {
-			elem.innerText = "Generate thumbnails";
+			elem.innerText = "生成缩略图";
 		}
 		for (const elem of $$(`.job-name.job-id-${job.id}`)) {
-			elem.innerText = "Thumbnails";
+			elem.innerText = "缩略图";
 		}
 		for (const elem of $$(`.job-icon.job-id-${job.id}`)) {
 			elem.innerHTML = `
@@ -195,10 +203,10 @@ function jobProgressUpdate(job) {
 	else if (job.type == "embeddings")
 	{
 		for (const elem of $$(`.job-title.job-id-${job.id}`)) {
-			elem.innerText = "Generate embeddings";
+			elem.innerText = "生成语义向量";
 		}
 		for (const elem of $$(`.job-name.job-id-${job.id}`)) {
-			elem.innerText = "Embeddings";
+			elem.innerText = "语义向量";
 		}
 		for (const elem of $$(`.job-icon.job-id-${job.id}`)) {
 			elem.innerHTML = `
@@ -225,15 +233,15 @@ function jobProgressUpdate(job) {
 			elem.classList.add('status-secondary', 'status-dot-animated');
 		}
 		for (const elem of $$(`.job-status.job-id-${job.id}`)) {
-			elem.innerText = "Queued";
+			elem.innerText = "等待中";
 			elem.classList.add("text-secondary");
 			elem.classList.remove('text-azure', 'text-orange', 'text-red', 'text-green');
 		}
 		for (const elem of $$(`.job-time-basis.job-id-${job.id}`)) {
 			if (job.start) {
-				elem.innerText = "Starting";
+				elem.innerText = "即将开始";
 			} else {
-				elem.innerText = "Created";
+				elem.innerText = "已创建";
 			}
 		}
 		for (const elem of $$(`.job-time.job-id-${job.id}`)) {
@@ -276,12 +284,12 @@ function jobProgressUpdate(job) {
 			elem.classList.remove('status-azure', 'status-secondary', 'status-orange', 'status-red');
 		}
 		for (const elem of $$(`.job-status.job-id-${job.id}`)) {
-			elem.innerText = "Running";
+			elem.innerText = "处理中";
 			elem.classList.add("text-green");
 			elem.classList.remove('text-azure', 'text-orange', 'text-red', 'text-secondary');
 		}
 		for (const elem of $$(`.job-time-basis.job-id-${job.id}`)) {
-			elem.innerText = "Started";
+			elem.innerText = "已开始";
 		}
 		for (const elem of $$(`.job-time.job-id-${job.id}`)) {
 			setDynamicTimestamp(elem, job.start);
@@ -322,12 +330,12 @@ function jobProgressUpdate(job) {
 			elem.classList.remove('status-azure', 'status-secondary', 'status-orange', 'status-dot-animated');
 		}
 		for (const elem of $$(`.job-status.job-id-${job.id}`)) {
-			elem.innerText = "Completed";
+			elem.innerText = "已完成";
 			elem.classList.add("text-green");
 			elem.classList.remove('text-azure', 'text-orange', 'text-red', 'text-secondary');
 		}
 		for (const elem of $$(`.job-time-basis.job-id-${job.id}`)) {
-			elem.innerText = "Finished";
+			elem.innerText = "完成于";
 		}
 		for (const elem of $$(`.job-time.job-id-${job.id}`)) {
 			setDynamicTimestamp(elem, job.ended);
@@ -371,12 +379,12 @@ function jobProgressUpdate(job) {
 			elem.classList.remove('status-green', 'status-orange', 'status-red');
 		}
 		for (const elem of $$(`.job-status.job-id-${job.id}`)) {
-			elem.innerText = "Paused";
+			elem.innerText = "已暂停";
 			elem.classList.add('text-azure');
 			elem.classList.remove('text-green', 'text-orange', 'text-red', 'text-secondary');
 		}
 		for (const elem of $$(`.job-time-basis.job-id-${job.id}`)) {
-			elem.innerText = "Paused";
+			elem.innerText = "已暂停";
 		}
 		for (const elem of $$(`.job-time.job-id-${job.id}`)) {
 			setDynamicTimestamp(elem, job.updated);
@@ -414,12 +422,12 @@ function jobProgressUpdate(job) {
 			elem.classList.remove('status-green', 'status-azure', 'status-dot-animated');
 		}
 		for (const elem of $$(`.job-status.job-id-${job.id}`)) {
-			elem.innerText = job.state == "aborted" ? "Aborted" : "Interrupted";
+			elem.innerText = job.state == "aborted" ? "已取消" : "已中断";
 			elem.classList.add("text-orange");
 			elem.classList.remove('text-green', 'text-azure', 'text-secondary');
 		}
 		for (const elem of $$(`.job-time-basis.job-id-${job.id}`)) {
-			elem.innerText = "Ended";
+			elem.innerText = "结束于";
 		}
 		for (const elem of $$(`.job-time.job-id-${job.id}`)) {
 			setDynamicTimestamp(elem, job.ended);
@@ -465,12 +473,12 @@ function jobProgressUpdate(job) {
 			elem.classList.remove('status-green', 'status-azure', 'status-orange', 'status-dot-animated');
 		}
 		for (const elem of $$(`.job-status.job-id-${job.id}`)) {
-			elem.innerText = "Failed";
+			elem.innerText = "失败";
 			elem.classList.add('text-red');
 			elem.classList.remove('text-green', 'text-azure', 'text-secondary');
 		}
 		for (const elem of $$(`.job-time-basis.job-id-${job.id}`)) {
-			elem.innerText = "Ended";
+			elem.innerText = "结束于";
 		}
 		for (const elem of $$(`.job-time.job-id-${job.id}`)) {
 			setDynamicTimestamp(elem, job.ended);
@@ -500,6 +508,12 @@ function jobProgressUpdate(job) {
 		}
 	}
 
+	// Keep the accessible progress value in sync, including jobs with no estimate.
+	for (const bar of $$(`.job-progress.job-id-${job.id} [role=progressbar]`)) {
+		if (job.state === 'succeeded') bar.setAttribute('aria-valuenow', '100');
+		else if (job.total > 0) bar.setAttribute('aria-valuenow', String(Math.min(100, Math.round((job.progress || 0) * 100 / job.total))));
+		else if (job.state) bar.removeAttribute('aria-valuenow');
+	}
 	// progress bars (other than color, which is done above based on state)
 	if (job.total == null) {
 		// indeterminate maximum; but if job is successful, just max out the progress bar
@@ -572,7 +586,7 @@ on('click', '.cancel-job', async e => {
 			textElem = elem;
 		}
 		textElem.dataset.startingText = textElem.innerText;
-		textElem.innerText = "Canceling...";
+		textElem.innerText = "正在取消…";
 	}
 
 	await app.CancelJobs(tlz.openRepos[0].instance_id, [jobID]);
@@ -599,7 +613,7 @@ on('click', '.pause-job', async e => {
 			textElem = elem;
 		}
 		textElem.dataset.startingText = textElem.innerText;
-		textElem.innerText = "Pausing...";
+		textElem.innerText = "正在暂停…";
 	}
 
 	await app.PauseJob(tlz.openRepos[0].instance_id, jobID);
@@ -660,7 +674,7 @@ on('click', '.start-job', async e => {
 			textElem = elem;
 		}
 		textElem.dataset.startingText = textElem.innerText;
-		textElem.innerText = "Starting...";
+		textElem.innerText = "正在开始…";
 	}
 
 	await app.StartJob(tlz.openRepos[0].instance_id, jobID, false);
@@ -691,7 +705,7 @@ on('click', '.restart-job', async e => {
 			textElem = elem;
 		}
 		textElem.dataset.startingText = textElem.innerText;
-		textElem.innerText = "Restarting...";
+		textElem.innerText = "正在重新开始…";
 	}
 
 	await app.StartJob(tlz.openRepos[0].instance_id, jobID, true);

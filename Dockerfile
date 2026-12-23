@@ -49,7 +49,7 @@ ENV CGO_ENABLED=1
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go mod download && \
-    go build -o /app/timelinize
+    go build -o /app/story-of-your-life
 
 # ---- Runtime ----
 FROM debian:trixie-slim AS final
@@ -91,18 +91,18 @@ WORKDIR /app
 
 # Create non-root user and directories
 RUN useradd -u 1000 -m -s /bin/bash -d /app timelinize && \
-    mkdir -p /app/.config/timelinize /repo /app/.cache /app/.local && \
+    mkdir -p /app/.config/story-of-your-life /repo /app/.cache /app/.local && \
     chown -R timelinize /app /repo /app/.cache /app/.local
 
 # Copy built binary
-COPY --from=builder /app/timelinize /app/timelinize
+COPY --from=builder /app/story-of-your-life /app/story-of-your-life
 
 # Runtime config
 ENV TLZ_ADMIN_ADDR="0.0.0.0:12002"
 EXPOSE 12002
 
 # Timelinize configuration
-VOLUME /app/.config/timelinize
+VOLUME /app/.config/story-of-your-life
 VOLUME /repo
 # Expose the user cache directories, where python (uv) dependencies, models
 # and virtual envs are cached.
@@ -116,10 +116,10 @@ VOLUME /repo
 # docker run -v timelinize-cache:/app/.cache \
 #            -v timelinize-local:/app/.local \
 #            -v timelinize-repo:/repo \
-#            -v timelinize-config:/app/.config/timelinize \
+#            -v timelinize-config:/app/.config/story-of-your-life \
 #            -p 12001:12002 timelinize
 VOLUME /app/.cache
 VOLUME /app/.local
 
 USER timelinize
-CMD ["/app/timelinize", "serve"]
+CMD ["/app/story-of-your-life", "serve"]

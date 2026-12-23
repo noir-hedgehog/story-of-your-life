@@ -5,7 +5,7 @@ on: push
 jobs:
   publish:
     env:
-      APP_NAME: timelinize
+      APP_NAME: story-of-your-life
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest, macos-15-intel, ubuntu-24.04-arm]
@@ -17,7 +17,7 @@ jobs:
       - name: Install Go
         uses: actions/setup-go@v6
         with:
-          go-version: stable
+          go-version-file: go.mod
 
       # TODO: The Windows Server 2022 runner apparently comes with msys2 installed
       # but I haven't looked into using it. We'd have to install the packages using
@@ -79,10 +79,8 @@ jobs:
         shell: bash
         run: |
           export CGO_LDFLAGS="$(pkg-config --libs gio-2.0 vips)"
-          env
-          go env
           echo "Building..."
-          go build
+          go build -o "$APP_NAME$(go env GOEXE)" .
           echo "Success."
       
       # use conventional archive formats for each platform

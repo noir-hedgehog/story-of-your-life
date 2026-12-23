@@ -503,6 +503,11 @@ function unixSecToDate(ts) {
 
 // Renders a dropdown for a filter input inside containerEl, with the given
 // title, loading data from storage using loadKey.
+const itemTypeNames = {
+	message: '消息', social: '动态', email: '邮件', location: '位置', event: '日程',
+	media: '媒体', document: '文档', note: '笔记', bookmark: '书签', collection: '合集', page_view: '网页'
+};
+
 function renderFilterDropdown(containerEl, title, loadKey) {
 	const staticMenu = containerEl.classList.contains('static-menu')
 	const tplSel = staticMenu ? '#tpl-filter-dropdown-static' : '#tpl-filter-dropdown';
@@ -518,13 +523,14 @@ function renderFilterDropdown(containerEl, title, loadKey) {
 
 	// append the data sources
 	const data = load(loadKey);
-	if (title == "Types") {
-		data[""] = {title: "Unknown"};
+	if (loadKey === "item_classes") {
+		data[""] = {title: "未知"};
 	}
 	for (const key in data) {
 		const elem = cloneTemplate('#tpl-dropdown-checkbox');
 		$('input', elem).value = key;
-		elem.append(document.createTextNode(data[key].title || data[key].labels[0]));
+		const label = loadKey === "item_classes" && Object.hasOwn(itemTypeNames, key) && itemTypeNames[key];
+		elem.append(document.createTextNode(label || data[key].title || data[key].labels[0]));
 		menu.append(elem);
 	}
 
@@ -583,13 +589,13 @@ async function newDataSourceSelect(selectEl, options) {
 function setDateInputPlaceholder(containerEl) {
 	const dateInput = $('.date-input', containerEl);
 	if (dateInput.datepicker.opts.range) {
-		dateInput.placeholder = "Date range";
+		dateInput.placeholder = "日期范围";
 	} else {
-		dateInput.placeholder = "Date";
+		dateInput.placeholder = "日期";
 	}
 	const sortInput = $('.date-sort', containerEl);
 	if (sortInput?.value == "NEAR") {
-		dateInput.placeholder = "Target date";
+		dateInput.placeholder = "目标日期";
 	}
 }
 
@@ -628,15 +634,15 @@ function newDatePicker(opts) {
 		...opts.passthru,
 		container: opts?.passthru?.container || tpl, // this is necessary if the <body> tag is fixed (doesn't scroll), so we choose a container that will scroll with the input element
 		locale: {
-			days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-			daysShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-			daysMin: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
-			months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
-			monthsShort: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-			today: 'Today',
-			clear: 'Clear',
-			dateFormat: 'MM/dd/yyyy',
-			timeFormat: 'hh:mm aa',
+			days: Array.from('日一二三四五六', d => '星期' + d),
+			daysShort: Array.from('日一二三四五六', d => '周' + d),
+			daysMin: Array.from('日一二三四五六'),
+			months: Array.from({length: 12}, (_, i) => (i+1) + '月'),
+			monthsShort: Array.from({length: 12}, (_, i) => (i+1) + '月'),
+			today: '今天',
+			clear: '清除',
+			dateFormat: 'yyyy-MM-dd',
+			timeFormat: 'HH:mm',
 			firstDay: 0
 		},
 		buttons: opts?.passthru?.buttons || [],
@@ -668,7 +674,7 @@ function newDatePicker(opts) {
 		dpOpts.buttons.push({
 			className: 'datepicker-time-toggle',
 			content(dp) {
-				return dp.opts.timepicker ? 'Disable time' : 'Enable time'
+				return dp.opts.timepicker ? '隐藏时间' : '选择时间'
 			},
 			onClick(dp) {
 				let viewDate = dp.viewDate;
@@ -690,7 +696,7 @@ function newDatePicker(opts) {
 	if (opts.rangeToggle) {
 		dpOpts.buttons.push({
 			content(dp) {
-				return dp.opts.range ? 'Disable range' : 'Enable range';
+				return dp.opts.range ? '单日' : '选择范围';
 			},
 			onClick(dp) {
 				// toggle range support in date picker, and deselect second date
@@ -728,7 +734,7 @@ function newDatePicker(opts) {
 	if (!opts.noApply) {
 		dpOpts.buttons.push({
 			content() {
-				return '<b>Apply</b>';
+				return '<b>应用</b>';
 			},
 			onClick(dp) {
 				dp.hide();
@@ -1197,7 +1203,7 @@ function parseURIPath() {
 // taking into account timestamp, timespan, and timeframe fields.
 // If endItem is specified, its time info is used to create a time
 // span from item through endItem. Both items must have a timestamp.
-function itemTimestampDisplay(item, endItem) {
+function itemTimestampDisplay(item, endItem, localCalendar = false) {
 	let result = {};
 
 	if (!item.timestamp) {
@@ -1207,16 +1213,16 @@ function itemTimestampDisplay(item, endItem) {
 		endItem = undefined;
 	}
 
-	// setZone: true will show the time in the local time zone if set,
-	// which makes the most sense for most places in our application
-	const dt = DateTime.fromISO(item.timestamp, { setZone: true });
+	// Timeline filters use browser-local calendar days. Other views can retain the source offset.
+	const parse = value => DateTime.fromISO(value, { setZone: !localCalendar, locale: 'zh-CN' });
+	const dt = parse(item.timestamp);
 
 	result.relative = dt.toRelative();
 
 	if (item.timeframe) {
 		// find the level of precision by looking at each major compontent of the timestamps
 
-		const tf = DateTime.fromISO(item.timeframe, { setZone: true });
+		const tf = parse(item.timeframe);
 		const itvl = Interval.fromDateTimes(dt, tf);
 
 		// hasSame() is a weirdly-named function, since it seems to actually return true
@@ -1224,7 +1230,7 @@ function itemTimestampDisplay(item, endItem) {
 		if (itvl.hasSame('hour')) {
 			result = {
 				dateTime: `${dt.toLocaleString(DateTime.DATE_MED_WITH_WEEKDAY)} ${dt.toLocaleString(DateTime.TIME_WITH_SECONDS)}`,
-				weekdayDate: `${dt.weekdayLong}, ${dt.toLocaleString(DateTime.DATE_MED)}`,
+				weekdayDate: `${dt.toLocaleString(DateTime.DATE_MED_WITH_WEEKDAY)}`,
 				dateWithWeekday: `${dt.toLocaleString(DateTime.DATE_MED)} (${dt.weekdayLong})`,
 				time: `${dt.hour % 12} o'clock` // TODO: have it be like "1pm" instead of "13 o'clock"
 			};
@@ -1232,7 +1238,7 @@ function itemTimestampDisplay(item, endItem) {
 		} else {
 			if (itvl.hasSame('day')) {
 				result.dateTime = `${dt.toLocaleString(DateTime.DATE_MED_WITH_WEEKDAY)}`;
-				result.weekdayDate = `${dt.weekdayLong}, ${dt.toLocaleString(DateTime.DATE_MED)}`,
+				result.weekdayDate = `${dt.toLocaleString(DateTime.DATE_MED_WITH_WEEKDAY)}`,
 				result.dateWithWeekday = `${dt.toLocaleString(DateTime.DATE_MED)} (${dt.weekdayLong})`;
 			} else if (itvl.hasSame('month')) {
 				result.dateTime = `${dt.monthLong} ${dt.year}`;
@@ -1247,7 +1253,7 @@ function itemTimestampDisplay(item, endItem) {
 	} else {
 		result = {
 			dateTime: `${dt.toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY)} ${dt.toFormat("ZZZZ")}`,
-			weekdayDate: `${dt.weekdayLong}, ${dt.toLocaleString(DateTime.DATE_MED)}`,
+			weekdayDate: `${dt.toLocaleString(DateTime.DATE_MED_WITH_WEEKDAY)}`,
 			dateWithWeekday: `${dt.toLocaleString(DateTime.DATE_MED)} (${dt.weekdayLong})`,
 			time: dt.toLocaleString(DateTime.TIME_SIMPLE),
 		};
@@ -1256,7 +1262,7 @@ function itemTimestampDisplay(item, endItem) {
 
 	const timespan = endItem?.timespan || endItem?.timestamp || item.timespan;
 	if (timespan) {
-		const tspanDt = DateTime.fromISO(timespan);
+		const tspanDt = parse(timespan);
 		const itvl = Interval.fromDateTimes(dt, tspanDt);
 		result.dateTime = itvl.toLocaleString(DateTime.DATETIME_MED_WITH_WEEKDAY);
 		result.time = itvl.toLocaleString(DateTime.TIME_SIMPLE);
@@ -2195,7 +2201,7 @@ function renderTimelineGroups(groups, options) {
 		const firstItem = sortVal == 'ASC' ? group[0] : group[group.length-1];
 		const lastItem = sortVal == 'ASC' ? group[group.length-1] : group[0];
 
-		const tsDisplay = itemTimestampDisplay(firstItem, lastItem);
+		const tsDisplay = itemTimestampDisplay(firstItem, lastItem, true);
 
 		if (prevGroupDate?.getDate() != groupDate.getDate()
 			|| prevGroupDate?.getMonth() != groupDate.getMonth()
@@ -2730,8 +2736,9 @@ function commonFilterSearchParams(params) {
 					end = new Date(pickerDates[0]);
 				if (!dp.timepicker) {
 					// make selected date inclusive
-					start.setHours(0, 0, 0);
-					end.setHours(23, 59, 59);
+					start.setHours(0, 0, 0, 0);
+					end.setHours(23, 59, 59, 999);
+					params.inclusive = true;
 				}
 				params.start_timestamp = start;
 				params.end_timestamp = end;

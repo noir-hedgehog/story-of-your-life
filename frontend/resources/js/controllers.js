@@ -1,5 +1,8 @@
 // render functions should be synchronous (async should be awaited) so that the page load isn't janky.
 tlz.pageControllers = {
+	"/pages/story.html": {
+		render() { return renderStory(); }
+	},
 	"/pages/conversations.html": {
 		async load() {
 			await conversationsPageMain();
@@ -97,8 +100,8 @@ tlz.pageControllers = {
 				if (await app.RepositoryIsEmpty(tlz.openRepos[i].instance_id)) {
 					notify({
 						type: "info",
-						title: "Timeline is empty",
-						message: "It needs your profile"
+						title: "资料库已打开",
+						message: "填写名字即可继续"
 					});
 					emptyRepo = tlz.openRepos[i];
 					advanceToPersonForm();

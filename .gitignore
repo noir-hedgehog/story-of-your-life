@@ -2,3 +2,5 @@ _gitignore/
 _storage/
 My Timeline
 .DS_Store
+.bin/
+/story-of-your-life

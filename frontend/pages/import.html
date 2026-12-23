@@ -1,4 +1,4 @@
-<title>Import Data</title>
+<title>导入资料</title>
 <link rel="stylesheet" href="/resources/css/import.css">
 
 
@@ -7,8 +7,9 @@
 		<div class="row g-2 align-items-center">
 			<div class="col">
 				<h1>
-					Import data
+					导入资料
 				</h1>
+				<p class="text-secondary">先选择文件，再检查识别结果。点击「开始导入」后才会写入资料库，请保留原文件。</p>
 			</div>
 		</div>
 	</div>
@@ -32,7 +33,7 @@
 								<path d="M12 11l0 6" />
 								<path d="M9 14l6 0" />
 							</svg>
-							Add files...
+							选择文件或文件夹
 						</button>
 					</div>
 					<div class="col-auto ms-auto">
@@ -48,7 +49,7 @@
 								<path d="M18 3h1a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-1" />
 								<path d="M6 3h-1a2 2 0 0 0 -2 2v14a2 2 0 0 0 2 2h1" />
 							</svg>
-							Expand all
+							全部展开
 						</a>
 						<a id="collapse-all-dsgroup" class="btn btn-ghost-info disabled">
 							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -62,7 +63,7 @@
 								<path d="M18 9h1a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-1" />
 								<path d="M6 9h-1a2 2 0 0 0 -2 2v2a2 2 0 0 0 2 2h1" />
 							</svg>
-							Collapse all
+							全部收起
 						</a>
 					</div>
 				</div>
@@ -80,46 +81,46 @@
 					<div class="mb-4">
 						<label class="form-check form-switch">
 							<input id="interactive" class="form-check-input" type="checkbox">
-							<span class="form-check-label form-check-label-on">Yes</span>
-							<span class="form-check-label form-check-label-off">No</span>
+							<span class="form-check-label form-check-label-on">是</span>
+							<span class="form-check-label form-check-label-off">否</span>
 						</label>
 						<div class="small text-secondary">Manually review and edit each incoming item one by one.</div>
 					</div> -->
 
-					<div class="form-label">Infer time zones</div>
+					<div class="form-label">推断时区</div>
 					<div class="mb-4">
 						<label class="form-check form-switch">
 							<input id="infer-time-zones" class="form-check-input" type="checkbox" checked>
-							<span class="form-check-label form-check-label-on">Yes</span>
-							<span class="form-check-label form-check-label-off">No</span>
+							<span class="form-check-label form-check-label-on">是</span>
+							<span class="form-check-label form-check-label-off">否</span>
 						</label>
-						<div class="small text-secondary">If timestamp lacks time zone, use geocoordinate, if available, to infer local time offset.</div>
+						<div class="small text-secondary">缺少时区时，尝试根据地理坐标推断当地时间。</div>
 					</div>
 
-					<div class="form-label">Estimate total</div>
+					<div class="form-label">预估总量</div>
 					<div class="mb-4">
 						<label class="form-check form-switch">
 							<input id="estimate-total" class="form-check-input" type="checkbox">
-							<span class="form-check-label form-check-label-on">Yes</span>
-							<span class="form-check-label form-check-label-off">No</span>
+							<span class="form-check-label form-check-label-on">是</span>
+							<span class="form-check-label form-check-label-off">否</span>
 						</label>
-						<div class="small text-secondary">Take extra time up front to estimate total size of the import, solely for progress updates.</div>
+						<div class="small text-secondary">开始前预估资料总量，便于显示进度。</div>
 					</div>
 
-					<div class="form-label">Thumbnail generation</div>
+					<div class="form-label">生成缩略图</div>
 					<div class="mb-4">
 						<label class="form-check form-switch">
 							<input id="generate-thumbnails" class="form-check-input" type="checkbox">
-							<span class="form-check-label form-check-label-off">After import</span>
-							<span class="form-check-label form-check-label-on">During import</span>
+							<span class="form-check-label form-check-label-off">导入后</span>
+							<span class="form-check-label form-check-label-on">导入时</span>
 						</label>
-						<div class="small text-secondary">During import is slower and uses more RAM, but media items can be browsed immediately.</div>
+						<div class="small text-secondary">导入时生成会更慢、占用更多内存，但可以提前浏览。</div>
 					</div>
 
-					<div class="form-label">Timeframe</div>
+					<div class="form-label">时间范围</div>
 					<div class="mb-4">
 						<div id="timeframe"></div>
-						<div class="small text-secondary">Only import items if their timestamp is within this interval.</div>
+						<div class="small text-secondary">只导入这个时间段内的记录。</div>
 					</div>
 
 
@@ -133,7 +134,7 @@
 								d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" />
 								<path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
 							</svg>
-							More settings...
+							更多设置
 						</button>
 						<button id="start-import" class="btn btn-primary mt-4 disabled">
 							<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -142,7 +143,7 @@
 								<path stroke="none" d="M0 0h24v24H0z" fill="none" />
 								<path d="M7 4v16l13 -8z" />
 							</svg>
-							Start import
+							开始导入
 						</button>
 					</div>
 				</div>
@@ -157,7 +158,7 @@
 	<div class="modal-dialog modal-dialog-scrollable" role="document">
 		<div class="modal-content">
 			<div class="modal-header">
-				<h5 class="modal-title">Choose a file or folder to import from</h5>
+				<h5 class="modal-title">选择要导入的文件或文件夹</h5>
 				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 			</div>
 			<div class="modal-body">
@@ -167,18 +168,18 @@
 			</div>
 			<div class="modal-footer">
 				<a class="btn btn-link link-secondary" data-bs-dismiss="modal">
-					Cancel
+					取消
 				</a>
 				<label class="form-check ms-auto me-3" title="Scan subfolders for recognized files (including hidden folders if shown)">
 					<input type="checkbox" id="recursive" class="form-check-input" checked>
-					<span class="form-check-label">Recursive</span>
+					<span class="form-check-label">包含子文件夹</span>
 				</label>
 				<label class="form-check me-3" title="Scan within archive files (zip, tar, compressed tar, rar, etc.) for recognized files; this takes longer. Note that this is not required when the entire archive itself is recognized by a data source, only when files/folders within the archive need to be found.">
 					<input type="checkbox" id="traverse-archives" class="form-check-input">
-					<span class="form-check-label">Traverse archives (slower)</span>
+					<span class="form-check-label">扫描压缩包（较慢）</span>
 				</label>
 				<a id="select-file-picker" class="btn btn-primary disabled" data-bs-target="#modal-plan-loading" data-bs-toggle="modal">
-					Select
+					选择
 				</a>
 			</div>
 		</div>
@@ -191,11 +192,11 @@
 		<div class="modal-content">
 			<div class="modal-body">
 				<div class="slow-loader"></div>
-				<div class="modal-title text-center">Planning import...</div>
-				<div>Timelinize is scanning for data it recognizes. This may take some time. When complete, you will be able to adjust settings before starting the import.</div>
+				<div class="modal-title text-center">正在扫描文件…</div>
+				<div>正在识别文件类型。扫描完成后，你可以先检查来源和设置，再决定是否导入。</div>
 			</div>
 			<div class="modal-footer">
-				<button type="button" class="btn btn-outline-danger" data-bs-target="#modal-file-picker" data-bs-toggle="modal">Cancel</button>
+				<button type="button" class="btn btn-outline-danger" data-bs-target="#modal-file-picker" data-bs-toggle="modal">取消</button>
 			</div>
 		</div>
 	</div>
@@ -231,7 +232,7 @@
 					<div class="col-6">
 						<label class="form-check">
 							<input class="form-check-input" type="checkbox" id="unique-filename" checked>
-							<span class="form-check-label">Filename</span>
+							<span class="form-check-label">文件名</span>
 							<span class="form-check-description">Items must have the same filename.</span>
 						</label>
 					</div>
@@ -343,8 +344,8 @@
 						<div class="mb-4">
 							<label class="form-check form-switch">
 								<input id="overwrite-local-changes" class="form-check-input" type="checkbox">
-								<span class="form-check-label form-check-label-on">Yes</span>
-								<span class="form-check-label form-check-label-off">No</span>
+								<span class="form-check-label form-check-label-on">是</span>
+								<span class="form-check-label form-check-label-off">否</span>
 							</label>
 							<div class="small text-secondary">Items modified manually after being imported will be updated to conform to the data in this import.</div>
 						</div>
@@ -354,7 +355,7 @@
 			</div>
 
 			<div class="modal-footer">
-				<button type="button" class="btn me-auto" data-bs-dismiss="modal">Cancel</button>
+				<button type="button" class="btn me-auto" data-bs-dismiss="modal">取消</button>
 				<button type="button" class="btn btn-primary" data-bs-dismiss="modal" id="save-settings">Save settings</button>
 			</div>
 		</div>
@@ -460,7 +461,7 @@
 											d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" />
 										<path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
 									</svg>
-									Options
+									选项
 								</button>
 								<button class="btn import-dsgroup-remove-button btn-outline-danger" data-bs-toggle="collapse" data-bs-target>
 									<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -474,7 +475,7 @@
 										<path d="M11.5 11.5l4.9 5" />
 										<path d="M16.5 11.5l-5.1 5" />
 									</svg>
-									Remove all
+									移除全部
 								</button>
 							</div>
 							<div class="ms-3 accordion-button-toggle">
@@ -494,9 +495,9 @@
 				<table class="table table-vcenter dsgroup-file-list">
 					<thead>
 						<tr>
-							<th><button class="table-sort" data-sort="sort-type">Type</button></th>
-							<th><button class="table-sort" data-sort="sort-filename">Filename</button></th>
-							<th><button class="table-sort" data-sort="sort-confidence">Confidence</button></th>
+							<th><button class="table-sort" data-sort="sort-type">类型</button></th>
+							<th><button class="table-sort" data-sort="sort-filename">文件名</button></th>
+							<th><button class="table-sort" data-sort="sort-confidence">匹配度</button></th>
 							<th></th>
 						</tr>
 					</thead>
@@ -544,7 +545,7 @@
 				<option value="metadata">Metadata</option>
 				<option value="data_source_name">Data source</option>
 				<option value="classification_id">Class</option>
-				<option value="filename">Filename</option>
+				<option value="filename">文件名</option>
 				<option value="timestamp">Timestamp</option>
 				<option value="latlon">Coordinates</option>
 				<option value="altitude">Altitude</option>

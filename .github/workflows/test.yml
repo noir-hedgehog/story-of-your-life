@@ -14,14 +14,17 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
-      - name: Setup Go ${{ matrix.go-version }}
+      - name: Setup Go
         uses: actions/setup-go@v6
         with:
-          go-version: stable
+          go-version-file: go.mod
 
       - name: Install libraries (Linux)
         if: runner.os == 'Linux'
         uses: ./.github/actions/compile-libvips-linux
+
+      - name: Check story navigation
+        run: node --test tests/story.test.cjs
 
       - name: Run tests
         run: go test ./...

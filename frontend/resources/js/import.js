@@ -446,7 +446,7 @@ on('click', '#start-import', async event => {
 
 	notify({
 		type: "success",
-		title: "Import queued",
+		title: "导入任务已排队",
 		duration: 2000
 	});
 

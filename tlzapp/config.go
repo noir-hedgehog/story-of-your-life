@@ -160,17 +160,17 @@ func (cfg *Config) syncOpenRepos() error {
 func DefaultConfigFilePath() string {
 	cfgDir, err := os.UserConfigDir()
 	if err == nil {
-		timelinize := "timelinize"
+		appName := "story-of-your-life"
 		if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
-			timelinize = "Timelinize"
+			appName = "Story of Your Life"
 		}
-		return filepath.Join(cfgDir, timelinize, "config.json")
+		return filepath.Join(cfgDir, appName, "config.json")
 	}
 	cfgDir, err = os.UserHomeDir()
 	if err == nil {
-		return filepath.Join(cfgDir, ".timelinize", "config.json")
+		return filepath.Join(cfgDir, ".story-of-your-life", "config.json")
 	}
-	return filepath.Join(".timelinize", "config.json")
+	return filepath.Join(".story-of-your-life", "config.json")
 }
 
 // // DefaultCacheDir returns the file path where
@@ -178,29 +178,29 @@ func DefaultConfigFilePath() string {
 // func DefaultCacheDir() string {
 // 	cacheDir, err := os.UserCacheDir()
 // 	if err == nil {
-// 		return filepath.Join(cacheDir, "timelinize")
+// 		return filepath.Join(cacheDir, "story-of-your-life")
 // 	}
 // 	homeDir, err := os.UserHomeDir()
 // 	if err == nil {
-// 		return filepath.Join(homeDir, ".timelinize", "cache")
+// 		return filepath.Join(homeDir, ".story-of-your-life", "cache")
 // 	}
-// 	return filepath.Join(".timelinize", "cache")
+// 	return filepath.Join(".story-of-your-life", "cache")
 // }
 
 // AppDataDir returns a directory path that is suitable for storing
 // application data on disk. It uses the environment for finding the
-// best place to store data, and appends a "timelinize" or "Timelinize"
+// best place to store data, and appends a "story-of-your-life" or "Story of Your Life"
 // (depending on OS and environment) subdirectory.
 //
 // For a base directory path:
-// If XDG_DATA_HOME is set, it returns: $XDG_DATA_HOME/timelinize; otherwise,
-// on Windows it returns: %AppData%/Timelinize,
-// on Mac: $HOME/Library/Application Support/Timelinize,
-// on Plan9: $home/lib/timelinize,
-// on Android: $HOME/timelinize,
-// and on everything else: $HOME/.local/share/timelinize.
+// If XDG_DATA_HOME is set, it returns: $XDG_DATA_HOME/story-of-your-life; otherwise,
+// on Windows it returns: %AppData%/Story of Your Life,
+// on Mac: $HOME/Library/Application Support/Story of Your Life,
+// on Plan9: $home/lib/story-of-your-life,
+// on Android: $HOME/story-of-your-life,
+// and on everything else: $HOME/.local/share/story-of-your-life.
 //
-// If a data directory cannot be determined, it returns "./timelinize"
+// If a data directory cannot be determined, it returns "./story-of-your-life"
 // (this is not ideal, and the environment should be fixed).
 //
 // The data directory (before appending the app name) is not guaranteed to
@@ -209,31 +209,31 @@ func DefaultConfigFilePath() string {
 // Ref: https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
 func AppDataDir() string {
 	if basedir := os.Getenv("XDG_DATA_HOME"); basedir != "" {
-		return filepath.Join(basedir, "timelinize")
+		return filepath.Join(basedir, "story-of-your-life")
 	}
 	switch runtime.GOOS {
 	case "windows":
 		appData := os.Getenv("AppData")
 		if appData != "" {
-			return filepath.Join(appData, "Timelinize")
+			return filepath.Join(appData, "Story of Your Life")
 		}
 	case "darwin":
 		home := homeDirUnsafe()
 		if home != "" {
-			return filepath.Join(home, "Library", "Application Support", "Timelinize")
+			return filepath.Join(home, "Library", "Application Support", "Story of Your Life")
 		}
 	case "android":
 		home := homeDirUnsafe()
 		if home != "" {
-			return filepath.Join(home, "timelinize")
+			return filepath.Join(home, "story-of-your-life")
 		}
 	default:
 		home := homeDirUnsafe()
 		if home != "" {
-			return filepath.Join(home, ".local", "share", "timelinize")
+			return filepath.Join(home, ".local", "share", "story-of-your-life")
 		}
 	}
-	return "." + string(os.PathSeparator) + "timelinize"
+	return "." + string(os.PathSeparator) + "story-of-your-life"
 }
 
 // homeDirUnsafe is a low-level function that returns

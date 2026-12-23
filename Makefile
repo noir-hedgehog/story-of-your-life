@@ -11,7 +11,7 @@ VIPS_DEP=vips
 VIPS_WHICH=$(shell command -v $(VIPS_DEP))
 
 BIN_ROOT=$(PWD)/.bin
-BIN_NAME=timelinize
+BIN_NAME=story-of-your-life
 BIN_NAME_NATIVE=$(BIN_NAME)_$(OS_NAME)_$(OS_ARCH)
 ifeq ($(OS_NAME),windows)
 	BIN_NAME_NATIVE=$(BIN_NAME)_$(OS_NAME)_$(OS_ARCH).exe

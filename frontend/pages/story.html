@@ -1,0 +1,29 @@
+<title>扉页</title>
+<main class="story" aria-labelledby="story-title">
+	<section class="story-cover">
+		<div class="story-kicker" id="story-kicker">你一生的故事</div>
+		<h2 id="story-title" aria-live="polite">正在翻页…</h2>
+		<p id="story-context"></p>
+		<div class="story-actions" id="story-actions"></div>
+	</section>
+	<section id="story-day" hidden>
+		<div class="story-heading">
+			<h3>这一天的片段</h3>
+			<button type="button" class="story-link" id="story-preview" aria-pressed="false">显示内容预览</button>
+		</div>
+		<ol id="story-items"></ol>
+		<nav class="story-turn" aria-label="翻到有记录的日子">
+			<a id="story-prev" hidden></a>
+			<button type="button" id="story-years" class="story-link" hidden>往年这一天 · 近五年</button>
+			<span id="story-matches" aria-live="polite"></span>
+			<a id="story-next" hidden></a>
+		</nav>
+	</section>
+	<nav class="story-index" aria-label="从这里开始">
+		<a href="/timeline"><small>01</small>时间线<span>按日期回看</span></a>
+		<a href="/gallery"><small>02</small>相册<span>照片与视频</span></a>
+		<a href="/conversations"><small>03</small>对话<span>和谁聊过天</span></a>
+		<a href="/map"><small>04</small>地图<span>去过的地方</span></a>
+		<a href="/dashboard"><small>05</small>统计<span>资料概览</span></a>
+	</nav>
+</main>
