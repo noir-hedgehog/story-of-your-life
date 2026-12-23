@@ -129,13 +129,17 @@ test('taps require pigment, cancelled and short drags never disclose, signed tur
 		getContext:() => ({createImageData:() => ({})}),
 		getBoundingClientRect:() => ({left:0,top:0,width:400,height:400})
 	};
-	const button = {querySelector:()=>canvas, setPointerCapture(){}};
+	const button = {style:{}, querySelector:()=>canvas, setPointerCapture(){}};
 	const pixels = {width:400,data:new Uint8Array(400*400*4)};
 	pixels.data[(200*400+340)*4+3] = 255;
 	const motion = story.inkMotion(canvas,{pixels,visible:pixels});
-	motion.pull = () => {};
+	const pulls=[];
+	motion.pull = (...args) => { if (args[2]) pulls.push(args[2]); };
 	story.inkGestures(button,motion,a=>taps.push(a),next=>turns.push(next));
 	const point = (x,y,type='pointerup') => ({isPrimary:true, pointerId:1, clientX:x, clientY:y, type});
+	button.onpointermove(point(340,200));
+	assert.equal(button.style.cursor,'pointer');
+	assert.deepEqual(pulls,[], 'hover must not displace pigment');
 	button.onpointerdown(point(200,200));
 	button.onpointerup(point(200,200));
 	button.onpointerdown(point(340,200));

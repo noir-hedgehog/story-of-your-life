@@ -2263,7 +2263,7 @@ const PreviewModal = (function() {
 
 			$('#modal-preview .media-owner-avatar').innerHTML = avatar(true, item.entity, "me-3");
 			$('#modal-preview .media-owner-name').innerText = entityDisplayNameAndAttr(item.entity).name;
-			$('#modal-preview .text-secondary').innerText = DateTime.fromISO(item.timestamp, { setZone: true }).toLocaleString(DateTime.DATETIME_MED);
+			$('#modal-preview .media-timestamp').innerText = item.timestamp ? DateTime.fromISO(item.timestamp).toLocaleString(DateTime.DATETIME_MED) : '无日期';
 
 			$('#modal-preview .modal-title').innerHTML = `<span class="avatar avatar-xs rounded me-2" style="background-image: url('/ds-image/${item.data_source_name}')"></span>`;
 			$('#modal-preview .modal-title').appendChild(document.createTextNode(item?.filename || baseFilename(item?.data_file)));

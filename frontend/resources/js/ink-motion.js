@@ -5,15 +5,39 @@ function inkReading(text, size) {
 	surface.width = surface.height = size;
 	const brush = surface.getContext('2d', {willReadFrequently:true});
 	const chars = Array.from(new Intl.Segmenter('zh', {granularity:'grapheme'}).segment(text), part => part.segment);
-	const rows = chars.length <= 8 ? [chars] : [chars.slice(0,Math.ceil(chars.length/2)),chars.slice(Math.ceil(chars.length/2))];
-	const em = Math.min(size*(rows.length > 1 ? .109 : .166),size*.78/(rows[0].length*1.17));
-	brush.fillStyle = '#090909';
+	// Shape whole lines so Latin kerning and word spacing survive. Break long
+	// captions at a word boundary where possible, never inside a grapheme.
+	const latin = !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text);
+	const family = '"Avenir Next", "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif';
+	const width = size*.786;
+	const configure = em => {
+		brush.font = '300 '+em+'px '+family;
+		brush.letterSpacing = em*(latin ? .034 : .085)+'px';
+	};
+	configure(size*.096);
+	let rows = [text];
+	if (brush.measureText(text).width>width && chars.length>1) {
+		let split = Math.ceil(chars.length/2);
+		for (let i=1; i<chars.length; i++) {
+			if (/\s/u.test(chars[i]) && Math.abs(i-chars.length/2)<=2) {
+				split=i;
+				break;
+			}
+		}
+		const pair = [chars.slice(0,split).join('').trim(),chars.slice(split).join('').trim()];
+		if (pair.every(Boolean)) rows = pair;
+	}
+	const widest = Math.max(...rows.map(row=>brush.measureText(row).width));
+	const em = Math.min(size*(rows.length===1 ? .137 : .099),size*.096*width/Math.max(1,widest));
+	configure(em);
+	brush.fillStyle = '#101010';
 	brush.textAlign = 'center';
-	brush.textBaseline = 'middle';
-	brush.font = '500 '+em+'px "Songti SC", "STSong", "Noto Serif CJK SC", serif';
+	brush.textBaseline = 'alphabetic';
 	rows.forEach((row,j) => {
-		const y = size/2 + (j-(rows.length-1)/2)*em*1.64;
-		row.forEach((ch,i) => brush.fillText(ch, size/2+(i-(row.length-1)/2)*em*1.17, y));
+		const m = brush.measureText(row);
+		const y = size/2 + (j-(rows.length-1)/2)*em*1.56;
+		brush.fillText(row,size/2+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,
+			y+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
 	});
 	return brush.getImageData(0,0,size,size);
 }
@@ -245,7 +269,7 @@ function inkGestures(button,motion,toggle,turn) {
 			cy:box.top+box.height/2, face:p.face, drag:0};
 		gesture.angle = angle(e,gesture);
 		button.setPointerCapture(e.pointerId);
-		motion.pull(p.x,p.y,.35);
+		motion.pull(p.x,p.y,.11);
 	};
 	const move = e => {
 		if (!cancelled && Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)<9) return;
@@ -263,7 +287,6 @@ function inkGestures(button,motion,toggle,turn) {
 		} else if (e.pointerType !== 'touch' && !e.buttons) {
 			const p = point(e);
 			button.style.cursor = p.hit ? 'pointer' : 'default';
-			motion.pull(p.x,p.y,p.hit ? .17 : 0);
 		}
 	};
 	button.onpointerleave = () => { if (!gesture) motion.pull(); };

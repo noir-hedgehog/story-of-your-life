@@ -180,6 +180,12 @@ function inkGlyph(canvas, key, marks) {
 		}
 	};
 	let start, stopped = false;
+	const entry = document.getElementById('app-loader');
+	if (entry?.place && !reduced) {
+		canvas.dataset.state = 'bloom';
+		entry.place(canvas,glyph);
+		return glyph;
+	}
 	canvas.dataset.state = reduced ? 'ink' : 'bloom';
 	if (reduced) {
 		ctx.putImageData(pixels,0,0);
@@ -214,4 +220,109 @@ function openingInk(canvas) {
 	inkGestures(button,motion);
 	button.dispose = motion.dispose;
 	return motion;
+}
+
+// Only the first navigation uses this shot. The target is the already rendered
+// entry glyph, so loading never sketches a second, unrelated circle over it.
+function beginInkEntry(loader) {
+	const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const canvas = loader.querySelector('.entry-ink');
+	const ctx = canvas.getContext('2d',{willReadFrequently:true});
+	const size = canvas.width = canvas.height = 900;
+	inkMist(loader.querySelector('.entry-mist'));
+	const random = inkRandom('arrival-of-a-day'), noise = inkNoise(random);
+	const threads = [];
+	// Each jet shares a stem, but has its own speed, billow and direction.
+	for (const [angle, reach, twist, delay] of [[-2.66,.286,-.95,0],[-.73,.246,.83,.06],[1.31,.254,1.1,.1]]) {
+		for (let i=0;i<240;i++) {
+			const f = i/240;
+			const points = [];
+			const branch = noise(f*4,angle);
+			const strand = random()**3;
+			const start = .09+.71*strand;
+			const roll = angle+f*4;
+			for (let j=0;j<92;j++) {
+				const u = j/91;
+				const t = start+u*(1-start);
+				const billow = Math.pow(t,4);
+				const curl = twist*(u*6+f*1.8);
+				const x = t+billow*(.18*Math.cos(curl)+.095*branch);
+				const y = t*(.23*(f-.5)+.16*branch)+billow*.22*Math.sin(curl);
+				const fold = (i,j) => .14*noise(i*5+roll,j*5)+.045*noise(i*21,j*21+angle)+.012*noise(i*67,j*67);
+				points.push([x+fold(x,y)*t, y+fold(y,x)*t, t, t*noise(x*8,y*8)]);
+			}
+			threads.push({angle,reach,twist,points,delay:delay+random()*.11,speed:.92+random()*.09,strand});
+		}
+	}
+	function cloud(ms) {
+		ctx.clearRect(0,0,size,size);
+		ctx.lineCap = 'round';
+		ctx.strokeStyle = '#080808';
+		for (const {angle,reach,twist,points,delay,speed,strand} of threads) {
+			const u = Math.min(1,Math.max(0,(ms/1050-delay)*speed));
+			if (!u) continue;
+			const r = size*reach*(1-(1-u)**2);
+			const drift = Math.sin(ms*.0017+angle);
+			const a = angle+.14*drift;
+			const c = Math.cos(a), s = Math.sin(a);
+			ctx.beginPath();
+			for (const [along,across,t,v] of points) {
+				const x = r*(along+v*.098*drift);
+				const y = r*(across*(.28+.72*u)+twist*t*(1-t)*.58+v*.085*u);
+				ctx.lineTo(size*.5+c*x-s*y,size*.5+s*x+c*y);
+			}
+			ctx.lineWidth = .45+1.5*strand;
+			ctx.globalAlpha = (.024+.38*strand)*Math.min(1,ms/210);
+			ctx.stroke();
+		}
+		ctx.globalAlpha=1;
+	}
+	const start = performance.now();
+	let target, flow, landed, skip=false;
+	const finish = () => {
+		if (target?.canvas.isConnected) {
+			const {canvas,glyph} = target;
+			canvas.getContext('2d').putImageData(glyph.pixels,0,0);
+			glyph.finish();
+		}
+		loader.remove();
+	};
+	loader.place = (canvas,glyph) => { target = {canvas,glyph}; };
+	loader.reveal = () => {
+		if (!target || skip || reduced) return finish();
+		landed = Math.max(start+980, performance.now());
+	};
+	loader.onclick = () => { skip=true; if (landed) finish(); };
+	loader.onkeydown = e => {
+		if (['Escape','Enter',' '].includes(e.key)) {
+			e.preventDefault();
+			loader.click();
+		}
+	};
+	loader.focus({preventScroll:true});
+	function frame(now) {
+		if (!loader.isConnected) return;
+		if (target && !target.canvas.isConnected) return finish();
+		if (!landed || now<landed) {
+			cloud(Math.max(0,now-start));
+		} else {
+			if (!flow) {
+				flow = inkFlow(ctx.getImageData(0,0,size,size),target.glyph.pixels,-2.71,'entry');
+				landed = performance.now();
+			}
+			const progress = Math.max(0,(now-landed)/1190);
+			if (progress>=1) return finish();
+			// Settle precisely over the destination even after a viewport resize.
+			const rect = target.canvas.getBoundingClientRect();
+			const side = Math.min(innerWidth*1.02,innerHeight*.84,1240);
+			const t = progress*progress*(3-2*progress);
+			canvas.style.width = (side+(rect.width-side)*t)+'px';
+			canvas.style.left = (innerWidth/2+(rect.left+rect.width/2-innerWidth/2)*t)+'px';
+			canvas.style.top = (innerHeight/2+(rect.top+rect.height/2-innerHeight/2)*t)+'px';
+			flow(ctx,progress);
+		}
+		requestAnimationFrame(frame);
+	}
+	if (reduced) cloud(890);
+	else requestAnimationFrame(frame);
 }

@@ -81,6 +81,8 @@ type ItemSearchParams struct {
 	StrictStartTimestamp bool       `json:"strict_start_timestamp,omitempty"` // if true, item timestamp must be after start_timestamp (even if item timespan is after)
 	StrictEndTimestamp   bool       `json:"strict_end_timestamp,omitempty"`   // if true, item timespan must be before end_timestamp (even if item timestamp is before)
 
+	Undated bool `json:"undated,omitempty"` // Only items without a known start date.
+
 	NoLocation bool `json:"no_location,omitempty"` // if true, require location columns to be NULL regardless of max/min lat/lon
 
 	// proximity searches (location and time are mutually exclusive)
@@ -594,6 +596,9 @@ func (tl *Timeline) prepareSearchQuery(ctx context.Context, params ItemSearchPar
 
 	// TODO: Use BETWEEN maybe
 
+	if params.Undated {
+		and(func() { or("items.timestamp IS ?", nil) })
+	}
 	if params.StartTimestamp != nil {
 		and(func() {
 			or("items.timestamp"+gt+" ?", params.StartTimestamp.UTC().UnixMilli())

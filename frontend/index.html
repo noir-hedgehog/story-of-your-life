@@ -115,9 +115,11 @@
 
 
 	<body>
-		<div id="app-loader">
-			<span class="app-loader"></span>
+		<div id="app-loader" tabindex="-1" role="button" aria-label="正在打开资料库，按回车跳过墨迹动画">
+			<canvas class="entry-mist" aria-hidden="true"></canvas>
+			<canvas class="entry-ink" aria-hidden="true"></canvas>
 		</div>
+		<script>beginInkEntry(document.getElementById('app-loader'))</script>
 
 		<div class="page">
 			<header class="application-bar navbar navbar-expand-lg d-print-none">

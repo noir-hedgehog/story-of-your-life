@@ -207,29 +207,13 @@ async function navigateSPA(addrBarDestination, scrollToTop) {
 				$('.slow-loader.page-loader')?.remove();
 			}
 
-			// fade the content in, but wait a little bit for the page to have a chance to render
-			setTimeout(function() {
+			const entry = $('#app-loader');
+			if (entry) {
 				$('#page-content').classList.remove('opacity0');
-			}, 250);
-
-			// if the full page app loader is still showing (initial page load), fade it out gracefully
-			// (these timings are estimates; maybe advanced browser APIs could help us know when the page
-			// is done painting, but sounds like a lot of work)
-			if ($('#app-loader') && !$('#app-loader').classList.contains('fade-out')) {
-				// first start to fade out the loader itself (fading out only its container looks weird)
-				setTimeout(function() {
-					$('#app-loader .app-loader').classList.add('fade-out');
-
-					// then fade out its backdrop/container
-					setTimeout(function() {
-						$('#app-loader').classList.add('fade-out');
-
-						// once index has initially loaded, app loader no longer needed
-						setTimeout(function() {
-							$('#app-loader').remove();
-						}, 1000);
-					}, 100);
-				}, 100);
+				if (entry.reveal) entry.reveal();
+				else entry.remove();
+			} else {
+				setTimeout(() => $('#page-content').classList.remove('opacity0'),250);
 			}
 
 		});

@@ -153,7 +153,7 @@ tlz.pageControllers = {
 			$('body').classList.add('layout-fluid');
 			$('header').classList.add('sticky-top', 'translucent');
 			
-			$('#content-column').prepend(cloneTemplate('#tpl-pagination'));
+			$('#content-column').insertBefore(cloneTemplate('#tpl-pagination'), $('.filter-results'));
 			$('#content-column').append(cloneTemplate('#tpl-pagination'));
 			
 			newEntitySelect($('.entity-input'), 1);
@@ -275,6 +275,7 @@ tlz.pageControllers = {
 			}));
 		},
 		async render() {
+			renderPhotoLibrary();
 			// figure out the most recent day with content, and use that as the default/initial timeline
 			const presearchParams = {sort: "DESC"};
 			commonFilterSearchParams(presearchParams);
@@ -284,16 +285,18 @@ tlz.pageControllers = {
 					limit: 1,
 					flat: true
 				});
-				if (presearch?.items?.length) {
-					$('.filter .date-input').datepicker.selectDate(presearch.items[0].timestamp);
+				if (presearch?.items?.[0]?.timestamp) {
+					await $('.filter .date-input').datepicker.selectDate(presearch.items[0].timestamp, {silent:true});
 				}
 			}
 
-			const groups = await loadAllGroups();
+			const dates = $('.filter .date-input').datepicker.selectedDates;
+			const scope = $('#timeline-scope');
+			scope.textContent = dates.length ? '时间线 · '+dates.map(storyDayKey).join(' 至 ') : '时间线 · 尚无日期';
+			const groups = dates.length ? await loadAllGroups() : [];
+			if (!scope.isConnected) return;
 
-			console.log("ALL GROUPS:", groups)
-
-			$('.filter-results').replaceChildren(renderTimelineGroups(groups));
+			$('.filter-results').replaceChildren(groups.length ? renderTimelineGroups(groups) : '这个时间范围内没有记录。没有日期的图片可以在相册中查看。');
 		}
 	},
 

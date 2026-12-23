@@ -180,7 +180,9 @@ on('change',
 	$('.filter').dispatchEvent(new Event('change', { bubbles: true }));
 
 	// update query string in the URL bar so the filter will read the updated params
-	var qs = filterToQueryString().toString();
+	const filters = filterToQueryString();
+	if ($('#content-column .photo-library')) filters.delete('page');
+	var qs = filters.toString();
 	let newurl = window.location.protocol + "//" + window.location.host + window.location.pathname;
 	if (qs) {
 		newurl += '?' + qs;

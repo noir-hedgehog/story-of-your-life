@@ -90,6 +90,8 @@ body { font-family: var(--story-sans); color: var(--ink) }
 /* A single sheet. The signs and controls occupy the two margins only. */
 body:has(.chamber) :is(.application-bar,.footer.footer-transparent), .chamber [hidden] { display:none !important }
 .chamber {
+	--story-display: "Avenir Next", "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+	--story-sans: "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
 	--edge: clamp(20px, 4.4vw, 88px);
 	--margin: clamp(12px, 4.7dvh, 64px);
 	position: relative;
@@ -138,10 +140,10 @@ body:has(.chamber) :is(.application-bar,.footer.footer-transparent), .chamber [h
 .story-head, .translation { position:relative; z-index:1; gap:clamp(16px,3vw,54px) }
 .inscription {
 	margin-right: auto;
-	font: 600 21px/1.4 var(--story-serif);
-	letter-spacing: .22em;
+	font: 300 20px/1.4 var(--story-display);
+	letter-spacing: .18em;
 }
-.inscription small { display: block; font: 10px/1.5 var(--story-sans); letter-spacing: .24em; margin-top: 5px }
+.inscription small { display: block; font: 400 10px/1.5 var(--story-display); letter-spacing: .17em; margin-top: 5px }
 #story-catalog i { width: 25px; height: 8px; border-block: 1px solid }
 #story-preview[aria-pressed=false] .eye-strike { display:none }
 #story-preview[aria-pressed=true] { font-weight:600 }
@@ -208,18 +210,18 @@ body:has(.chamber) :is(.application-bar,.footer.footer-transparent), .chamber [h
 	grid-template-columns: 44px auto 44px;
 	column-gap: 18px;
 }
-.turn button { width: 44px; font: 22px var(--story-serif) }
+.turn button { width: 44px; font: 22px var(--story-display) }
 #story-prev { grid-column: 1 }
 #story-next { grid-column: 3 }
 #story-title {
 	grid-column: 2;
 	grid-row: 1;
-	font: 600 clamp(21px,2.4vw,32px)/1.5 var(--story-serif);
+	font: 400 clamp(21px,2.4vw,32px)/1.5 var(--story-display);
 	margin: 0;
 	letter-spacing: .1em;
 }
 #story-title.story-date {
-	font: 340 23px/1.4 var(--story-sans);
+	font: 300 23px/1.4 var(--story-display);
 	font-variant-numeric: tabular-nums;
 	letter-spacing: .075em;
 }
@@ -250,7 +252,7 @@ body:has(.chamber) :is(.application-bar,.footer.footer-transparent), .chamber [h
 }
 .story-meta, .story-content { flex-basis:100% }
 .story-meta { font: 13px/1.9 var(--story-sans); letter-spacing: .15em; color:#444 }
-.story-content { margin: 12px auto 0; min-width:0; text-align:left; font: 18px/1.95 var(--story-serif); white-space:pre-wrap }
+.story-content { margin: 12px auto 0; min-width:0; text-align:left; font: 18px/1.95 var(--story-display); white-space:pre-wrap }
 .story-content:empty { display:none }
 .story-content :is(img,video,audio) {
 	display:block;
@@ -286,7 +288,7 @@ body:has(.chamber) :is(.application-bar,.footer.footer-transparent), .chamber [h
 	animation: resolve-ink .38s both;
 }
 #story-index { grid-template-columns: repeat(3,1fr); gap: min(4vh,42px) min(7vw,120px) }
-#story-index a { font: 500 clamp(16px,2vw,28px)/2.5 var(--story-serif); letter-spacing: .16em }
+#story-index a { font: 500 clamp(16px,2vw,28px)/2.5 var(--story-display); letter-spacing: .16em }
 #catalog-back { grid-column: 1/-1 }
 #story-dates a, #story-dates button { margin-inline: 9px; display: inline-block; line-height: 44px }
 #story-picker { text-align:center; background:transparent; border:none; border-bottom:1px solid; font: 300 clamp(20px,3vw,36px) var(--story-sans); color:inherit }
@@ -352,3 +354,9 @@ body:has(.chamber) :is(.application-bar,.footer.footer-transparent), .chamber [h
 @media (prefers-reduced-motion:reduce) {
 	.chamber *, #page-content { transition:none!important; animation:none!important }
 }
+
+#timeline-scope { font-size: 17px; font-weight: 500; margin-bottom: 10px }
+.photo-library { display:flex; flex-wrap:wrap; align-items:center; gap:6px 24px; margin-bottom:20px; border-bottom:1px solid var(--hairline); padding-bottom:10px }
+.photo-library a { font-size:14px; padding:8px 0; font-variant-numeric:tabular-nums }
+.photo-library a[aria-current] { border-bottom:1px solid currentColor }
+.photo-library span { color:var(--ash); font-size:13px }
