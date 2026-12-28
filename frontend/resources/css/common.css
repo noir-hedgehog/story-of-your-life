@@ -906,7 +906,6 @@ iframe {
 	right: 0;
 
 	background: rgb(243 243 243);
-	backdrop-filter: blur(10px); /* NB: this breaks z-index of dropdowns, esp. when combined with the navbar-overlap layout... */
 	display: flex;
 	align-items: center;
 	justify-content: center;

@@ -324,7 +324,7 @@ get('/api/build-info').then(bi => {
 
 
 
-// sets up map singleton; should be done after settings but before first page load
+// sets up map singleton; after settings, before mounting the first page that may use it
 function initMapSingleton() {
 	const defaultMapboxToken = 'pk.eyJ1IjoiZHlhbmltIiwiYSI6ImNsYXNqcDVrYjF2OGwzcG1xaDB5YmlhZmQifQ.Y6QIKhjU0NeccKS6Rs8YqA';
 	mapboxgl.accessToken = tlz.settings?.application?.mapbox_api_key || defaultMapboxToken;

@@ -141,6 +141,12 @@ async function navigateSPA(addrBarDestination, scrollToTop) {
 				history.pushState(null, null, addrBarDestination);
 			}
 
+			// The cover and setup have no maps. Starting the WebGL renderer
+			// during the ink shot can block several consecutive frames.
+			if (!tlz.map && destPath !== '/pages/story.html' && destPath !== '/pages/setup.html') {
+				initMapSingleton();
+			}
+
 			// replace page content
 			$('#page-content').innerHTML = data;
 
@@ -307,9 +313,6 @@ async function initialize() {
 
 	// load app settings
 	tlz.settings = await app.GetSettings();
-
-	// now that settings are loaded, initialize the map
-	initMapSingleton();
 
 	// perform initial page load
 	if (document.readyState === 'loading') {

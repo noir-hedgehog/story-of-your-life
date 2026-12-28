@@ -272,7 +272,9 @@ async function renderStory() {
 		if (!root.isConnected || keys.signal.aborted) return;
 		if (!page.start) {
 			root.dataset.empty = '';
-			motion = inkMotion(ink,inkGlyph(ink,'prologue',[]));
+			const glyph = await inkGlyph(ink,'prologue',[]);
+			if (keys.signal.aborted) return;
+			motion = inkMotion(ink,glyph);
 			stamp = page.undated ? '尚无日期' : '从一张照片开始';
 			action('/import','导入本地文件　→');
 			if (page.undated) action('/items','全部记录');
@@ -292,7 +294,9 @@ async function renderStory() {
 		} else {
 			hint = '这一天没有记录';
 		}
-		motion = inkMotion(ink,inkGlyph(ink,date,marks));
+		const glyph = await inkGlyph(ink,date,marks);
+		if (keys.signal.aborted) return;
+		motion = inkMotion(ink,glyph);
 		inkGestures(wheel,motion,toggle,turn);
 		const picker = find('#story-picker');
 		picker.value = date;

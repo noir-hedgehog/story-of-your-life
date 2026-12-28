@@ -123,9 +123,11 @@ async function renderBook(root,repo,search) {
 		focus.hidden=false;
 		focus.scrollTop=0;
 	}
-	function draw() {
+	async function draw(token=version) {
 		motion?.dispose();
-		glyph=inkGlyph(ink,'book-'+repo,model.displayed,glyph?.pixels);
+		const fresh=await inkGlyph(ink,'book-'+repo,model.displayed,glyph?.pixels);
+		if (signal.aborted || token!==version) return;
+		glyph=fresh;
 		motion=inkMotion(ink,glyph);
 		inkGestures(wheel,motion,open,turn);
 	}
@@ -184,14 +186,14 @@ async function renderBook(root,repo,search) {
 		const fragment=document.createDocumentFragment();
 		fragment.append(button('返回',()=>list.close()));
 		for (const t of model.all) {
-			const b=button(t.label,()=>{
+			const b=button(t.label,async()=>{
 				list.close();
 				if (!model.displayed.includes(t)) {
 					// Exchange a person's sector for another person's ink.
 					const i=model.displayed.findLastIndex(x=>x.id.startsWith('person-'));
 					const {start,span,angle}=model.displayed[i];
 					model.displayed[i]=Object.assign(t,{start,span,angle});
-					draw();
+					await draw();
 				}
 				label(t);
 				open();
@@ -313,7 +315,8 @@ async function renderBook(root,repo,search) {
 			if (token!==version || signal.aborted) return;
 			model=data;
 			active=model.displayed.find(t=>t.id===active?.id) || model.displayed[0];
-			draw();
+			await draw(token);
+			if (token!==version || signal.aborted) return;
 			if (!active) {
 				title.textContent='从一张照片开始';
 				guide.textContent='照片、日历和对话，会在这里留下墨迹';

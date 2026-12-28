@@ -77,7 +77,7 @@ tlz.pageControllers = {
 		async load() {
 			const setup = document.querySelector('.story-setup');
 			inkMist(setup.querySelector('.mist'));
-			const motion = openingInk(setup.querySelector('.ink'));
+			const motion = await openingInk(setup.querySelector('.ink'));
 			const start = setup.querySelector('#begin-story'), skip = setup.querySelector('#skip-intro');
 			skip.onclick = () => {
 				openStorySetup();

@@ -6,7 +6,7 @@
 
 ![同一顿晚餐也是旅行中与一个人的故事](docs/unrolled.png)
 
-[观看三股墨迹成环、整环展开与字体试读（30 秒）](docs/stories.mp4) · [整书](docs/stories.png) · [手机展卷](docs/phone-line.png) · [字体试读](docs/proof.png)
+[开场逐帧预览（60 fps）](docs/entry.mp4) · [三股墨迹成环、整环展开与字体试读（约 30 秒）](docs/stories.mp4) · [整书](docs/stories.png) · [手机展卷](docs/phone-line.png) · [字体试读](docs/proof.png)
 
 [观看触墨与翻日实录（MP4）](docs/ink.mp4) · [首次设置](docs/setup.png) · [手机宽度预览](docs/mobile.png) · [触墨成字](docs/reading.png) · [交互分镜](docs/interaction.md) · [产品决策与验证计划](docs/product.md) · [上游 README](UPSTREAM.md)
 
