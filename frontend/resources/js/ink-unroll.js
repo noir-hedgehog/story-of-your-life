@@ -1,86 +1,105 @@
-// Unwrap the actual pigment in polar coordinates. Each column keeps its
-// angular address as the moving tangent straightens and the nib decompresses.
-function inkUnroll(canvas, ring, glyph, track) {
+// The contact selects the story. The material is always the entire glyph,
+// from the bottom seam through the crown and back to the bottom seam.
+function inkEase(x) {
+	x=Math.max(0,Math.min(1,x));
+	return x*x*(3-2*x);
+}
+
+function inkArc(progress,w,h,side) {
+	const open=inkEase(progress/.79);
+	const stretch=inkEase((progress-.32)/.66);
+	const fade=inkEase((progress-.72)/.28);
+	const half=Math.PI*(1-open);
+	const reach=side*.337*(1-stretch)+w*.5*stretch;
+	// Fix the projected reach, not the length of an arc. This keeps both
+	// tips on screen as the arc passes through a semicircle.
+	const radius=half ? reach/Math.sin(Math.min(half,Math.PI/2)) : 0;
+	const sag=2*radius*Math.sin(half/2)**2;
+	const top=h*(.5-.20*inkEase((progress-.18)/.75))-sag/2;
+	return {half,radius,reach,sag,top,stretch,fade};
+}
+
+function inkUnroll(canvas,ring,glyph,track) {
 	const ctx=canvas.getContext('2d');
-	const sheet=document.createElement('canvas');
-	const width=sheet.width=Math.max(1200,Math.round(track.span*glyph.pixels.width*.34));
-	const height=sheet.height=312;
-	const brush=sheet.getContext('2d');
-	const scan=brush.createImageData(width,height);
-	const size=glyph.pixels.width;
-	const edge=track.start-Math.PI/2;
-	const alpha=glyph.pixels.data;
-	for (let x=0;x<width;x++) {
-		const a=edge+track.span*(x+.5)/width;
-		const c=Math.cos(a)*size/1000, s=Math.sin(a)*size/1000;
-		for (let y=0;y<height;y++) {
-			const d=337+height/2-y;
-			const u=Math.floor(size/2+c*d), v=Math.floor(size/2+s*d);
-			scan.data[4*(x+width*y)+3]=alpha[4*(u+size*v)+3];
-		}
+	const {data,width:size}=glyph.pixels;
+	const resolution=8192;
+	const sin=new Float32Array(resolution+1), cos=new Float32Array(resolution+1);
+	const pressure=new Float32Array(resolution+1), ends=new Float32Array(resolution+1);
+	for (let i=0;i<=resolution;i++) {
+		const f=i/resolution;
+		const theta=(f-.5)*2*Math.PI;
+		sin[i]=Math.sin(theta)*size/1000;
+		cos[i]=Math.cos(theta)*size/1000;
+		pressure[i]=Math.min(2.6,1/(1-storyPressure(track,(f-.08)/.84)));
+		ends[i]=inkEase(Math.min(f,1-f)/.16);
 	}
-	brush.putImageData(scan,0,0);
-	const smooth=x=>x*x*(3-2*x);
+	let frame,buffer;
 	function paint(progress) {
-		const w=canvas.clientWidth, h=canvas.clientHeight;
-		const ratio=Math.min(2,window.devicePixelRatio||1);
-		if (canvas.width!==Math.round(w*ratio) || canvas.height!==Math.round(h*ratio)) {
-			canvas.width=Math.round(w*ratio);
-			canvas.height=Math.round(h*ratio);
+		// Limit per-frame work on large Retina displays. Both resting poses
+		// render at full resolution, including the reduced-motion path.
+		const dpr=Math.min(2,window.devicePixelRatio||1);
+		const area=canvas.clientWidth*canvas.clientHeight;
+		const ratio=progress>0 && progress<1 ? Math.min(dpr,Math.sqrt(1150000/area)) : dpr;
+		const w=Math.round(canvas.clientWidth*ratio), h=Math.round(canvas.clientHeight*ratio);
+		if (!w || !h) return;
+		if (!buffer || buffer.width!==w || buffer.height!==h) {
+			canvas.width=w;
+			canvas.height=h;
+			buffer=ctx.createImageData(w,h);
 		}
-		const side=ring.clientWidth;
-		ctx.setTransform(ratio,0,0,ratio,0,0);
-		ctx.clearRect(0,0,w,h);
-		const t=smooth(progress);
-		const fade=smooth(Math.min(1,progress*2.8));
-		if (fade<1) {
-			ctx.globalAlpha=1-fade;
+		const side=ring.getBoundingClientRect().width*ratio;
+		const {half,radius,reach,sag,top,stretch,fade}=inkArc(progress,w,h,side);
+		canvas.style.setProperty('--start',19*stretch+'%');
+		canvas.style.setProperty('--end',100-62*stretch+'%');
+		canvas.style.setProperty('--fall',100-55*stretch+'%');
+		if (!progress) {
+			ctx.clearRect(0,0,w,h);
 			ctx.drawImage(ring,(w-side)/2,(h-side)/2,side,side);
+			return;
 		}
-		ctx.globalAlpha=1;
-		// Fade mist near the inscriptions only as the curve reaches the line.
-		canvas.style.setProperty('--start',19*t+'%');
-		canvas.style.setProperty('--end',100-62*t+'%');
-		canvas.style.setProperty('--fall',100-55*t+'%');
-		const length=(1-t)*track.span*side*.337+t*w*.84;
-		const bend=(1-t)*track.span;
-		const a=track.angle;
-		const turn=Math.atan2(Math.sin(a+Math.PI/2),Math.cos(a+Math.PI/2))*(1-t);
-		const cx=w/2+(1-t)*Math.cos(a)*side*.337;
-		const cy=(1-t)*(h/2+Math.sin(a)*side*.337)+t*h*.30;
-		const steps=bend?Math.ceil(length*ratio*.72):Math.round(length*ratio);
-		for (let i=0;i<steps;i++) {
-			const f=(i+.5)/steps;
-			const theta=turn+(f-.5)*bend;
-			const r=length/(bend||1);
-			const x=cx+(bend?r*(Math.sin(theta)-Math.sin(turn)):length*(f-.5));
-			const y=cy+(bend?r*(Math.cos(turn)-Math.cos(theta)):0);
-			const pressure=storyPressure(track,f);
-			const taper=Math.min(1,Math.min(f,1-f)*48);
-			const wide=Math.min(2.6,1/(1-pressure))*(.12+.88*Math.sqrt(taper));
-			const scale=(1-t)*side/1000+t*Math.min(h/640,w/620,1.18)*wide;
-			if (!bend) {
-				const dy=height*scale*ratio;
-				ctx.setTransform(1,0,0,1,0,0);
-				ctx.drawImage(sheet,width*i/steps,0,width/steps,height,Math.round(w*.08*ratio)+i,y*ratio-dy/2,1,dy);
-				continue;
+
+		// Inverse map each pixel to the original polar coordinates. Thin
+		// filaments stay continuous even at the two nearly vertical ends.
+		const base=(1-stretch)*side/1000;
+		const expand=stretch*Math.min(h/690,w/800,1.12*ratio);
+		const margin=156*(base+expand*2.6);
+		const start=Math.max(0,Math.floor(top-margin));
+		const end=Math.min(h,Math.ceil(top+sag+margin));
+		const pixels=buffer.data;
+		pixels.fill(0);
+		for (let y=start;y<end;y++) {
+			const dy=top-y-.5;
+			const cy=radius+dy;
+			const limit=half ? Math.min(w/2,reach+margin) : reach;
+			for (let x=Math.max(0,Math.floor(w/2-limit));x<w/2+limit;x++) {
+				const dx=x+.5-w/2;
+				const offset=half ? Math.sqrt(dx*dx+cy*cy)-radius : dy;
+				if (Math.abs(offset)>margin) continue;
+				const u=half ? Math.atan2(dx,cy)/half : dx/reach;
+				if (Math.abs(u)>1) continue;
+				const i=Math.round((u+1)*resolution/2);
+				const r=337+offset/(base+expand*pressure[i]);
+				if (r<181 || r>493) continue;
+				const sx=(size-1)/2+r*sin[i], sy=(size-1)/2-r*cos[i];
+				const ix=Math.floor(sx), iy=Math.floor(sy);
+				const k=4*(iy*size+ix)+3, j=k+4*size;
+				const ax=sx-ix, ay=sy-iy;
+				const a=data[k]*(1-ax)+data[k+4]*ax;
+				const b=data[j]*(1-ax)+data[j+4]*ax;
+				pixels[4*(y*w+x)+3]=(a*(1-ay)+b*ay)*(1-fade*(1-ends[i]));
 			}
-			const c=Math.cos(theta)*ratio, s=Math.sin(theta)*ratio;
-			ctx.setTransform(c,s,-s,c,x*ratio,y*ratio);
-			const dx=length/steps;
-			ctx.drawImage(sheet,width*i/steps,0,width/steps,height,-dx/2,-height/2*scale,dx+.65/ratio,height*scale);
 		}
+		ctx.putImageData(buffer,0,0);
 	}
-	let frame;
 	return {
 		paint,
 		move(from,to,done) {
 			cancelAnimationFrame(frame);
 			const start=performance.now();
-			const instant=matchMedia('(prefers-reduced-motion: reduce)').matches;
+			const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 			function tick(now) {
 				if (!canvas.isConnected) return;
-				const t=instant?1:Math.max(0,Math.min(1,(now-start)/(to?1180:890)));
+				const t=reduced.matches?1:Math.max(0,Math.min(1,(now-start)/(to?1580:1190)));
 				paint(from+(to-from)*t);
 				if (t<1) frame=requestAnimationFrame(tick);
 				else done();

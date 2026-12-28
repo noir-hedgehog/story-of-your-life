@@ -1,11 +1,14 @@
+const storyFontDefaults = {zh:'song',en:'allura'};
+// Start the new edition with its chosen pairing, then remember new choices.
+const storyFontKey = lang => 'story-typeface-v2-'+lang;
 const storyFaces = {
 	zh:{song:['宋体','"Songti SC","STSong","Noto Serif CJK SC",serif'],kai:['楷书','"Ink Kai"'],xing:['行书','"Ink Xing"'],li:['隶书','"Ink Li"'],hand:['手写','"Ink Hand"'],sans:['黑体','"PingFang SC",sans-serif']},
 	en:{allura:['Allura','"Ink Allura"'],caveat:['Caveat','"Ink Caveat"'],roman:['Roman','"Baskerville","Times New Roman",serif']}
 };
 function storyFontChoice(lang) {
 	let key;
-	try { key=localStorage.getItem('story-font-'+lang); } catch {}
-	return Object.hasOwn(storyFaces[lang],key) ? key : Object.keys(storyFaces[lang])[0];
+	try { key=localStorage.getItem(storyFontKey(lang)); } catch {}
+	return Object.hasOwn(storyFaces[lang],key) ? key : storyFontDefaults[lang];
 }
 function storyFontFamily() {
 	return ['en','zh'].map(lang=>storyFaces[lang][storyFontChoice(lang)][1]).join(',')+',"Songti SC","PingFang SC",serif';
@@ -37,7 +40,7 @@ function storyFonts(root,redraw) {
 			b.textContent=name;
 			b.style.fontFamily=family;
 			b.onclick=()=>{
-				try { localStorage.setItem('story-font-'+lang,key); }
+				try { localStorage.setItem(storyFontKey(lang),key); }
 				catch { proof.textContent='浏览器不允许保存字体选择'; return; }
 				choices[lang]=key;
 				apply();
