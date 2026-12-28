@@ -81,21 +81,34 @@ function inkFold(random,noise,steps) {
 	};
 }
 
-// A few satellites local to the outer bends. Use the archive seed so the
-// same marks come back on every redraw, without any per-frame emission.
+// Place groups along the writing, leaving a little air between adjacent drops.
 function inkDrops(peaks,random) {
 	const drops=[];
-	for (let i=0;i<Math.min(6,peaks.length);i++) {
-		const [angle,h]=peaks[i];
-		const a=angle+.28*(random()-.5), r=337+65+random()*44+Math.min(h,36)*.37;
-		const n=1+Math.floor(random()*3);
-		for (let j=0;j<n;j++) {
-			const theta=a+j*.044*random(), distance=r+j*(random()-.5)*16;
+	for (const [angle,h] of peaks.slice(0,9)) {
+		const side=random()<.5 ? -1 : 1;
+		const a=angle+.27*(random()-.5), r=386+random()*47+Math.min(h,36)*.48;
+		const count=3+Math.floor(random()*3);
+		for (let j=0;j<count;j++) {
+			const theta=a+side*(j ? .012+j*.048*(random()-.27) : random()*.008);
+			const distance=r+(j ? (random()-.5)*43 : random()*4);
 			drops.push({x:Math.cos(theta)*distance,y:Math.sin(theta)*distance,
-				radius:j ? .52+random()*.66 : 1.55+random()*1.1, opacity:.42+random()*.49});
+				radius:j ? 1.04+random()*.79 : 1.96+random()*1.2, opacity:.51+random()*.43});
 		}
 	}
 	return drops;
+}
+
+// Rasterise at each canvas's own resolution. Sampling a tiny drop from the
+// downscaled ring can miss it completely until the high-resolution handoff.
+function inkStamp(drop,size,paint) {
+	const scale=size/1000;
+	const cx=(drop.x+500)*scale-.5, cy=(drop.y+500)*scale-.5, r=drop.radius*scale;
+	for (let y=Math.floor(cy-r);y<=cy+r+1;y++) {
+		for (let x=Math.floor(cx-r);x<=cx+r+1;x++) {
+			const coverage=Math.min(1,r+.5-Math.hypot(x-cx,y-cy));
+			if (coverage>0) paint(y*size+x,255*drop.opacity*coverage);
+		}
+	}
 }
 
 // Diffusion happens in the ink's own coordinates, once per brush or glyph.
@@ -143,7 +156,7 @@ function inkSmoke(src,w,h,scale,wrap=false) {
 	};
 }
 // Shared by the startup worker and subsequent in-page redraws.
-function inkRaster(layer, size, key, marks, still, previous) {
+function inkRaster(layer, size, key, marks, still, previous, previewSize) {
 	const random = inkRandom(key);
 	const noise = inkNoise(random);
 	const tau = 2*Math.PI;
@@ -166,6 +179,14 @@ function inkRaster(layer, size, key, marks, still, previous) {
 	}
 	// Smaller folds belong to the shared circular stroke.
 	for (let i=0; i<7; i++) peaks.push([random()*tau, random()*9+2, .018+random()*.094]);
+	// Vary the load along the stroke. A few long, heavy pulls alternate
+	// with thin connecting threads, without shifting the track boundaries.
+	const swell=a=>.5+.5*Math.sin(3*a+phase+1.24*noise(Math.cos(a)*2,Math.sin(a)*2));
+	for (const peak of peaks) {
+		const k=swell(peak[0]);
+		peak[1]=Math.min(45,peak[1]*(.66+1.16*k));
+		peak[2]*=.64+.84*k;
+	}
 	// Sample the pen's pressure and curvature once. Adjacent fibres share these contours.
 	const curve = Array.from({length:4096}, (_,i) => {
 		const a=i*tau/4096, c=Math.cos(a), s=Math.sin(a);
@@ -182,7 +203,9 @@ function inkRaster(layer, size, key, marks, still, previous) {
 			const taper=Math.min(1,Math.min(u,1-u)*t.span*18);
 			p=1.2+taper*Math.min(39, (.27+pressure)*Math.max(1,p)+pressure**2*34);
 		}
-		const r = 337 + 6*noise(3*c,3*s)+3*noise(13*c,13*s)+1.5*noise(51*c,51*s);
+		const load=swell(a);
+		p=Math.min(48,p*(.17+1.74*load*load));
+		const r=337+12*noise(3*c,3*s)+4.7*noise(9*c,9*s)+1.5*noise(51*c,51*s);
 		return [c,s,r,Math.max(.7,p)];
 	});
 	const at = a => curve[Math.round(a*4096/tau)&4095];
@@ -221,7 +244,7 @@ function inkRaster(layer, size, key, marks, still, previous) {
 			pen.beginPath();
 			for (let j=0;j<=250;j++) {
 				const [c,s,r,p]=at(start+j*length/250);
-				const radius=r+fold(j,p*.92,f/12);
+				const radius=r+fold(j,p*.92,f/12)*Math.min(1,.31+p*.08);
 				pen.lineTo(c*radius,s*radius);
 			}
 			line(hem ? .48 : .064,hem ? 1.45 : .94);
@@ -237,17 +260,18 @@ function inkRaster(layer, size, key, marks, still, previous) {
 			const start=a-w*(1.5+foldRandom()*2);
 			const length=a-start+w*(1.8+foldRandom()*3);
 			const fold=inkFold(foldRandom,noise,96);
+			const lanes=h>32 ? 20 : 12;
 			const offset=(foldRandom()-.5)*h*(i%3===0 ? 1.27 : .86);
-			for (let f=-12;f<=12;f++) {
+			for (let f=-lanes;f<=lanes;f++) {
 				pen.beginPath();
 				for (let j=0;j<=96;j++) {
 					const t=j/96, v=t*(1-t)*4;
 					const [c,s,r]=at(start+t*length);
-					const fan=fold(j,h*(i%3===0 ? 1.04 : .72),f/12)+offset+lean*h*(t-.5);
-					const d=r+v*fan*(1+.21*noise(t*6+i,f*.032+13));
+					const fan=fold(j,h*(i%3===0 ? .96 : .72),f/lanes)+offset+lean*h*(t-.5);
+					const d=r+v*fan*(1+.21*noise(t*6+i,f*.38/lanes+13));
 					pen.lineTo(c*d,s*d);
 				}
-				line((Math.abs(f)===12 ? .39 : .114)*Math.min(1,strength),1.35);
+				line((Math.abs(f)===lanes ? .39 : 1.38/lanes)*Math.min(1,strength),1.35);
 			}
 		}
 	}
@@ -257,7 +281,7 @@ function inkRaster(layer, size, key, marks, still, previous) {
 		for (let j=0; j<14; j++) {
 			const origin = a+normal()*.047;
 			const sign = kind==='image' ? 1 : random()<.44 ? -1 : 1;
-			const length = 12+random()**2*(24+h*1.93);
+			const length = 12+random()**2*(24+Math.min(h,36)*1.93);
 			const tail = kind==='path' ? 1.21 : kind==='knot' ? .74 : kind==='nib' ? .52 : 1;
 			const tilt=normal()*.44+lean*.63, curl=normal()*.41, z=random()*230;
 			const spread = random()*.019;
@@ -308,39 +332,48 @@ function inkRaster(layer, size, key, marks, still, previous) {
 			const start=a+(branchRandom()-.5)*.23;
 			const [c,s,r]=at(start);
 			const dir=start+lean*.38+side*(.62+.32*i);
-			const length=20+branchRandom()*h*1.94;
+			const length=20+branchRandom()*Math.min(h,30)*1.94;
 			vein(c*r,s*r,dir,length,1.35,.52,3);
 			if (kind) vein(c*r,s*r,dir+.18,length*.84,1,.37,2);
 		}
 	}
-	// Occasional side shoots travel with the writing before crossing its edge.
+	// Sweeping fans leave the ring at a shallow angle. At a few bends a
+	// second, shorter branch crosses the stroke almost at right angles.
 	const edgePhase=branchRandom()*tau;
 	for (let i=0;i<5;i++) {
 		const start=edgePhase+(i+branchRandom()*.55)*tau/5;
 		const [c,s,r]=at(start);
-		const dir=start+(branchRandom()<.5 ? 1 : -1)*1.06;
-		const length=32+branchRandom()*33;
-		vein(c*r,s*r,dir,length,1.4,.47,3);
-		vein(c*r,s*r,dir-.21,length*.82,.96,.33,2);
+		const side=branchRandom()<.5 ? 1 : -1;
+		const dir=start+side*1.1;
+		const length=55+branchRandom()*22;
+		for (let j=0;j<4;j++) {
+			vein(c*r,s*r,dir+side*(j-1)*.19,length*(1-j*.08),1.85-j*.21,.68-j*.07,4);
+		}
+		if (i%2===0) {
+			const a=start-side*.14, [x,y,d]=at(a);
+			vein(x*d,y*d,a-side*.23,48,1.78,.72,4);
+			vein(x*d,y*d,a-side*.46,43,1.23,.52,3);
+		}
 	}
-	const drops=inkDrops(peaks,random);
+	const drops=inkDrops(peaks,inkRandom(key+'-drops'));
 	// Advect the pigment through a multi-scale flow field. Warp only the ink annulus.
 	const pixels = pen.getImageData(0,0,size,size);
 	const alpha=new Float32Array(size*size);
 	for (let k=0;k<alpha.length;k++) alpha[k]=pixels.data[k*4+3]/255;
 	const smoke=inkSmoke(alpha,size,size,scale);
 	pixels.data.fill(0);
-	// Keep compact drops out of the diffusion pass.
-	for (const {x,y,radius,opacity} of drops) {
-		const cx=(x+500)*scale, cy=(y+500)*scale, r=radius*scale;
-		for (let j=Math.floor(cy-r);j<=cy+r+1;j++) {
-			for (let i=Math.floor(cx-r);i<=cx+r+1;i++) {
-				const k=4*(j*size+i)+3;
-				const coverage=Math.min(1,r+.5-Math.hypot(i-cx,j-cy));
-				pixels.data[k]=Math.max(pixels.data[k],255*opacity*coverage);
-			}
-		}
+	const gapAt=angle=>Math.min(1,Math.max(0,(.86-Math.cos(angle-phase))*12));
+	const visibleDrops=marks.length ? drops : drops.filter(d=>gapAt(Math.atan2(d.y,d.x))===1);
+	function stamp() {
+		for (const drop of visibleDrops) inkStamp(drop,size,(index,amount)=>{
+			const k=4*index+3;
+			pixels.data[k]=Math.max(pixels.data[k],amount);
+		});
 	}
+	// A regular redraw includes the drops in its wet-pixel list. On entry
+	// keep them separate until after sampling the body for the moving canvas.
+	const entering=still && previewSize;
+	if (!entering) stamp();
 	const wet = [];
 	const pigment = new Uint8Array(still ? 0 : size*size);
 	const arrival = new Uint8Array(still ? 0 : size*size);
@@ -357,9 +390,9 @@ function inkRaster(layer, size, key, marks, still, previous) {
 			const sy=j+(v*4.7+b*3.23+noise(x*.145+37,y*.145)*1.36+.63*noise(x*.32,y*.32))*scale;
 			const idx=(j*size+i)*4;
 			pixels.data[idx]=pixels.data[idx+1]=pixels.data[idx+2]=6;
-			const gap = marks.length ? 1 : Math.min(1,Math.max(0,(.86-Math.cos(Math.atan2(y,x)-phase))*12));
+			const gap=marks.length ? 1 : gapAt(Math.atan2(y,x));
 			const body=smoke(sx,sy,(u*14+a*5)*scale,(v*14+b*5)*scale);
-			const density=Math.round(gap*Math.max(pixels.data[idx+3],255*body));
+			const density=Math.round(Math.max(pixels.data[idx+3],255*gap*body));
 			pixels.data[idx+3]=density;
 			if ((!density && !previous?.data[idx+3]) || still) continue;
 			// Seven ink fronts meet. Long capillaries fill later than the dense core.
@@ -372,6 +405,11 @@ function inkRaster(layer, size, key, marks, still, previous) {
 		}
 	}
 
+	if (entering) {
+		const alpha=inkEntryAlpha(pixels,previewSize);
+		stamp();
+		return {pixels,alpha,drops:visibleDrops};
+	}
 	return {pixels, wet, pigment, arrival};
 }
 
@@ -422,7 +460,8 @@ async function inkGlyph(canvas,key,marks,previous) {
 	const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const still=!!entry?.place || reduced;
 	const raster=entry?.place ? await inkStartupRaster(size,key,marks,entry.inkSize) : null;
-	const {pixels,wet,pigment,arrival}=raster || inkRaster(document.createElement('canvas'),size,key,marks,still,previous);
+	const {pixels,wet,pigment,arrival,alpha,drops}=raster ||
+		inkRaster(document.createElement('canvas'),size,key,marks,still,previous,entry?.inkSize);
 	const ctx = canvas.getContext('2d');
 	const glyph = {
 		pixels: still ? pixels : new ImageData(pixels.data.slice(),size,size),
@@ -436,7 +475,7 @@ async function inkGlyph(canvas,key,marks,previous) {
 	let start, stopped = false;
 	if (entry?.isConnected && entry.place && !reduced) {
 		canvas.dataset.state = 'bloom';
-		entry.place(canvas,glyph,raster?.alpha);
+		entry.place(canvas,glyph,alpha,drops);
 		return glyph;
 	}
 	canvas.dataset.state = still ? 'ink' : 'bloom';

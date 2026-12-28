@@ -62,19 +62,56 @@ test('each fold rejoins the stroke and its hems turn around the same centre',()=
 	assert.ok(min<0 && max>0);
 });
 
-test('ink drops stay sparse, fixed and near the selected bends even for dense books',()=>{
+test('ink drops form bounded, reproducible groups near the bends even for dense books',()=>{
 	const {inkDrops,inkRandom}=entry();
 	const bends=Array.from({length:120},(_,i)=>[i*.24,30]);
 	const draw=()=>inkDrops(bends,inkRandom('book'));
 	const dots=draw();
 	assert.deepEqual(dots,draw());
 	assert.equal(inkDrops([],inkRandom('empty')).length,0);
-	assert.ok(dots.length>=6 && dots.length<=18);
+	assert.ok(dots.length>=27 && dots.length<=45);
 	for (const {x,y,radius} of dots) {
 		const r=Math.hypot(x,y);
-		assert.ok(r>380 && r<480 && radius>0 && radius<3);
-		assert.ok(bends.slice(0,6).some(([a])=>Math.cos(a-Math.atan2(y,x))>.97));
+		assert.ok(r>360 && r<480 && radius>=1 && radius<3.2);
+		assert.ok(bends.slice(0,9).some(([a])=>Math.cos(a-Math.atan2(y,x))>.95));
 	}
+});
+
+test('drops grow with nearby arcs and finish before the high resolution handoff',()=>{
+	const {inkLiquid,inkStamp}=entry();
+	const size=160;
+	let frame;
+	const ctx={
+		createImageData:()=>({data:new Uint8ClampedArray(size*size*4)}),
+		putImageData:image=>{frame=image.data;}
+	};
+	const liquid=inkLiquid({getContext:()=>ctx},size);
+	// One drop at each origin, one halfway around a sector and one at a join.
+	const drops=[-2.60,-.69,1.40,-2.14,(-2.60-.69)/2].map(a=>({
+		x:455*Math.cos(a),y:455*Math.sin(a),radius:3,opacity:.89
+	}));
+	const samples=drops.map(drop=>{
+		let k, max=0;
+		inkStamp(drop,size,(i,v)=>{ if (v>max) { k=4*i+3; max=v; } });
+		return {k,end:Math.round(max)};
+	});
+	const blank=new Uint8ClampedArray(size*size);
+	liquid.land(null,blank,drops);
+	const at=spread=>{
+		liquid.draw(820+1500*spread,spread);
+		return samples.map(({k})=>frame[k]);
+	};
+	assert.deepEqual(at(0),[0,0,0,0,0]);
+	const early=at(.19);
+	assert.ok(early.slice(0,3).every((v,i)=>v>0 && v<samples[i].end));
+	assert.deepEqual(early.slice(3),[0,0]);
+	const middle=at(.47);
+	assert.ok(middle[3]>0 && middle[4]===0);
+	const end=samples.map(d=>d.end);
+	assert.deepEqual(at(.8),end);
+	assert.deepEqual(at(1),end);
+	liquid.land(null,blank,[]);
+	assert.deepEqual(at(1),[0,0,0,0,0]);
 });
 
 test('liquid starts in three directions and settles to only the archive pigment',()=>{

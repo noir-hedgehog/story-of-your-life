@@ -73,7 +73,17 @@ function inkLiquid(canvas,size) {
 	const sat=x=>Math.max(0,Math.min(1,x));
 	const ease=x=>{const t=sat(x);return t*t*(3-2*t);};
 	const settled=new Uint8ClampedArray(size*size);
-	function land(ring,alpha) {
+	const specks=[];
+	function land(ring,alpha,drops=[]) {
+		specks.length=0;
+		for (const drop of drops) {
+			const x=Math.floor((drop.x+500)/step), y=Math.floor((drop.y+500)/step);
+			const distance=Math.abs(angle[y*size+x]);
+			const start=Math.max(23,distance-17);
+			const patch=[];
+			inkStamp(drop,size,(k,amount)=>patch.push([4*k+3,amount]));
+			specks.push({start,patch});
+		}
 		settled.set(alpha || inkEntryAlpha(ring,size));
 	}
 	function draw(ms,spread) {
@@ -142,6 +152,13 @@ function inkLiquid(canvas,size) {
 			const density=stem+arc*(1-stem);
 			pixels[j]+=255*fade*density*(1-locked);
 		}
+		// The same pair of fronts that writes each arc deposits its nearby
+		// drops. Finish the last group before the final canvas crossfade.
+		for (const {start,patch} of specks) {
+			const opacity=ease((front-start)/65);
+			if (!opacity) continue;
+			for (const [j,amount] of patch) pixels[j]=Math.max(pixels[j],opacity*amount);
+		}
 		ctx.putImageData(image,0,0);
 	}
 	return {draw,land};
@@ -156,11 +173,11 @@ function beginInkEntry(loader) {
 		if (target?.canvas.isConnected) target.glyph.finish();
 		loader.remove();
 	}
-	loader.place=(canvas,glyph,alpha)=>{
+	loader.place=(canvas,glyph,alpha,drops)=>{
 		// Prepaint under the opaque mist, including for an immediate skip.
 		canvas.getContext('2d').putImageData(glyph.pixels,0,0);
 		target={canvas,glyph};
-		if (!skip) liquid.land(glyph.pixels,alpha);
+		if (!skip) liquid.land(glyph.pixels,alpha,drops);
 	};
 	loader.reveal=()=>{
 		ready=true;
