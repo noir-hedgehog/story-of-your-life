@@ -88,10 +88,9 @@ function inkLiquid(canvas,size) {
 			const thread=lateral*ease((behind+15)/32)*sat(1-Math.abs(offset)/11);
 			const density=Math.max(stem,arc,.68*thread);
 			if (!density) continue;
-			const fold=.5+.5*Math.sin(22*density+v*6+ripple*1.5);
-			const lace=.5+.5*Math.sin(43*density+u*9);
-			const wet=fade*sat(density*(.30+density*density*.64+fold*fold*.76+lace*lace*.29));
-			pixels[j]+=255*wet*(1-locked);
+			// Matte ink: opacity only increases with pigment concentration.
+			// The moving eddies shape the silhouette without bright contour bands.
+			pixels[j]+=255*fade*ease(1.1*density)*(1-locked);
 		}
 		ctx.putImageData(image,0,0);
 	}
