@@ -23,25 +23,8 @@ function inkRibbon() {
 			}
 		}
 	}
-	// Small deposits on the same wet fringe travel with its fibres.
-	for (let i=0;i<2400;i++) {
-		const x=Math.floor(random()*width);
-		const y=Math.round(height/2+(random()+random()+random()-1.5)*25);
-		const k=y*width+x;
-		const density=random()**2*.74;
-		strip[k]+=(1-strip[k])*density;
-		const next=y*width+((x+1)&mask);
-		strip[next]+=(1-strip[next])*density*random();
-	}
-	return (along,across)=>{
-		const y=across+height/2;
-		if (y<0 || y>=height-1) return 0;
-		const x=Math.floor(along), row=Math.floor(y);
-		const i=row*width+(x&mask), j=row*width+((x+1)&mask);
-		const a=strip[i]+(strip[j]-strip[i])*(along-x);
-		const b=strip[i+width]+(strip[j+width]-strip[i+width])*(along-x);
-		return a+(b-a)*(y-row);
-	};
+	const smoke=inkSmoke(strip,width,height,1,true);
+	return (along,across,drift=0,curl=0)=>smoke(along,across+height/2,drift,curl);
 }
 
 // Ink is a continuous density field. Three rising columns reach the glass,
@@ -83,18 +66,19 @@ function inkLiquid(canvas,size) {
 	}
 	function draw(ms,spread) {
 		const time=ms*.001;
-		const release=ease(spread*1.95);
+		const release=ease(spread*2.92);
+		const contact=ease(spread*3.55);
 		const flow=ease(spread*1.035);
 		const fronts=origins.map((a,i)=>{
 			const grow=sat((ms-i*49)/1040);
-			const reach=(1-(1-grow)**2)*(279+12*Math.cos(i*2+time))*(1-release)+337*release;
+			const reach=(1-(1-grow)**2)*(279+12*Math.cos(i*2+time))*(1-contact)+337*contact;
 			return {reach,tail:reach*(.045+.28*grow+.68*release),
 				twist:Math.sin(a*7+time*2), width:grow*(1-release), phase:a*9};
 		});
 		const pixels=image.data;
 		const front=flow*465;
 		const fade=ease(ms/290);
-		const lateral=ease((ms-510)/530);
+		const lateral=ease((ms-615)/435);
 		const fork=ease(spread*5);
 		const merge=ease((front-248)/145);
 		for (let k=0;k<radius.length;k++) {
@@ -103,40 +87,45 @@ function inkLiquid(canvas,size) {
 			pixels[j]=0;
 			if (r<4 || r>493 || (r<181 && release===1)) continue;
 			const behind=front-d;
-			const locked=ease((behind+5*fork-Math.abs(r-337)*.16)/67);
+			// Thin folds trail the dense centre and settle last.
+			const lag=Math.min(1,Math.abs(r-337)/64);
+			const locked=contact*ease((behind+5*fork-lag*16)/(67+lag*30));
 			if (locked) pixels[j]=settled[k]*locked;
 			if (locked===1) continue;
 			const across=a*r/337;
 			const {reach,tail,twist,width,phase}=fronts[sector[k]];
-			if (r<tail-43 || r>reach+92 || (Math.abs(across)>82 && (d>front+72 || Math.abs(r-reach)>103))) continue;
+			const nearStem=release<1 && r>=tail-42 && r<=reach+64 && Math.abs(across)<116;
+			const nearArc=lateral>0 && d<front+67 && Math.abs(r-reach)<126;
+			if (!nearStem && !nearArc) continue;
 			const ax=across*.026+phase, ay=r*.027;
 			// Backtrace the dye through two scales of rolling eddies. Adjacent
 			// contours share a velocity, including the translucent outer folds.
 			const u=noise(ax+time*.62,ay-time*1.1);
 			const v=noise(ax+37-time*.38,ay+u*.75-time*.83);
 			const wx=ax+v*1.19, wy=ay+u*1.04;
-			const ripple=noise(4.6*wx,4.6*wy-time*1.6)+.46*noise(12*wx+u,12*wy+v);
-			const fringe=noise(ax*12+v*7,ay*12+u*6-time*3.5);
-			const cross=across+(v*20+ripple*6+twist*11)*r/310+fringe*2.3;
-			const long=r+(u*18+ripple*5)*r/305-fringe*1.9;
+			const ripple=noise(2.6*wx,2.6*wy-time*1.1);
+			const fringe=noise(ax*5+v*1.3,ay*5+u*1.2-time*1.8);
+			const cross=across+(v*18+ripple*5+twist*10)*r/310+fringe;
+			const long=r+(u*18+ripple*5)*r/305-fringe*.83;
 			const depth=sat((long-tail)/Math.max(1,reach-tail));
 			// The tail runs out of ink first. Pinch its fibres together as
 			// the head turns and widens into the two advancing fronts.
 			const envelope=ease(depth*6)*ease((reach+17-long)/39);
-			const pressure=.14+(.44+width*(.42+1.16*depth*depth)+u*.32)
+			const pressure=.14+(.34+width*(.38+1.04*depth*depth)+u*.29)
 				*ease(depth*2.35)*ease((reach+26-long)/59);
 			const path=phase*17+long-.55*reach-time*12+v*8;
-			const stem=envelope*(1-release*release)*ribbon(path,cross/pressure);
+			const drift=u*14+ripple*4, curl=v*15+fringe*4;
+			const stem=nearStem ? envelope*(1-release*release)*ribbon(path,cross/pressure,drift,curl) : 0;
 			// Merge both sides into the same meniscus instead of clipping the
 			// outer lobes at a sector boundary.
 			const seam=ease((d-283)/69);
-			const wave=behind+(1-seam)*(v*21+ripple*7);
+			const wave=behind+(1-seam)*(v*16+ripple*5);
 			const tip=ease((wave+39)/49)*ease((129-wave)/70);
 			const breadth=.22+tip*(.6+fork*.43-.7*merge+u*.18);
-			const bend=(1-fork)*a*a*.013;
+			const bend=(1-contact)*a*a*.009;
 			const offset=(long-r)*(1-seam)*(1-locked)+r-reach+12*(1-fork)+bend;
-			const arc=lateral*tip*ribbon(phase*17+.45*reach-time*12+a+v*8,
-				(offset+4*tip)/breadth);
+			const arc=nearArc ? lateral*tip*ribbon(phase*17+.45*reach-time*12+a+v*8,
+				(offset+4*tip)/breadth,curl,drift) : 0;
 			// Both branches add matte pigment, with no reflected highlights.
 			const density=stem+arc*(1-stem);
 			pixels[j]+=255*fade*density*(1-locked);

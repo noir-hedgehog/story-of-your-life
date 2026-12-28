@@ -36,7 +36,7 @@ function inkMist(canvas) {
 			const edge = Math.pow(3*x*x+3*y*y, 1.7);
 			let f = 0;
 			for (let k=1; k<=32; k*=2) f += noise(x*k*3+7, y*k*4+6)/k;
-			const v = 247 - 36*edge - 18*y + (8+edge*7)*f + 5*random();
+			const v = 249.5 - 36*edge - 18*y + (8+edge*7)*f;
 			const offset = 4*(j*w+i);
 			fog.data[offset] = fog.data[offset+1] = fog.data[offset+2] = v;
 			fog.data[offset+3] = 255;
@@ -60,6 +60,50 @@ function inkNib(random,noise) {
 	};
 }
 
+// Diffusion happens in the ink's own coordinates, once per brush or glyph.
+// Two transposed running sums keep the cost independent of the plume radius.
+// The travelling brush wraps. The circle has transparent margins on all sides.
+function inkDiffuse(src,w,h,radius) {
+	const tmp=new Float32Array(src.length), out=new Float32Array(src.length);
+	const norm=1/(2*radius+1);
+	function pass(input,output,width,height) {
+		for (let y=0;y<height;y++) {
+			const row=y*width;
+			let sum=0, left=width-radius, right=radius+1;
+			for (let i=-radius;i<=radius;i++) sum+=input[row+(i+width)%width];
+			for (let x=0;x<width;x++) {
+				output[x*height+y]=sum*norm;
+				sum+=input[row+right]-input[row+left];
+				if (++left===width) left=0;
+				if (++right===width) right=0;
+			}
+		}
+	}
+	pass(src,tmp,w,h);
+	pass(tmp,out,h,w);
+	return out;
+}
+
+// Keep a dense centre. A wider, slower veil curls away from the same folds.
+function inkSmoke(src,w,h,scale,wrap=false) {
+	const core=inkDiffuse(src,w,h,Math.max(1,Math.round(scale)));
+	const veil=inkDiffuse(core,w,h,Math.round(13*scale));
+	function sample(field,x,y) {
+		if (y<0 || y>=h-1) return 0;
+		const ix=Math.floor(x), iy=Math.floor(y);
+		const left=wrap ? (ix&(w-1)) : ix;
+		if (left<0 || left>=w) return 0;
+		const i=iy*w+left, j=left===w-1 ? (wrap ? i+1-w : i) : i+1;
+		const a=field[i]+(field[j]-field[i])*(x-ix);
+		const b=field[i+w]+(field[j+w]-field[i+w])*(x-ix);
+		return a+(b-a)*(y-iy);
+	}
+	return (x,y,dx,dy)=>{
+		const ink=sample(core,x,y);
+		const haze=sample(veil,x+dx,y+dy);
+		return ink+(1-ink)*haze*.82;
+	};
+}
 // Shared by the startup worker and subsequent in-page redraws.
 function inkRaster(layer, size, key, marks, still, previous) {
 	const random = inkRandom(key);
@@ -110,13 +154,13 @@ function inkRaster(layer, size, key, marks, still, previous) {
 	pen.setTransform(scale,0,0,scale,size/2,size/2);
 	pen.lineCap = 'round';
 	pen.lineJoin = 'round';
-	pen.strokeStyle = pen.fillStyle = '#070707';
+	pen.strokeStyle = '#070707';
 	const line = (opacity, width) => {
 		pen.globalAlpha = opacity;
 		pen.lineWidth = width;
 		pen.stroke();
 	};
-	// Discontinuous swaths, with narrow negative spaces between strands.
+	// The outer strands taper towards the dense centre at both ends.
 	const nib=inkNib(random,noise);
 	for (let i=0; i<1350; i++) {
 		const a = random()*tau, length = .025 + random()**2*.87;
@@ -124,7 +168,8 @@ function inkRaster(layer, size, key, marks, still, previous) {
 		pen.beginPath();
 		for (let t=0; t<length; t+=.004) {
 			const [c,s,r,p]=at(a+t);
-			const d = r + fibre.across(t,length,p);
+			const falloff=Math.min(1,t*12,(length-t)*12);
+			const d=r+fibre.across(t,length,p)*(i<960 ? 1 : .62*falloff);
 			pen.lineTo(c*d,s*d);
 		}
 		line(fibre.opacity,fibre.width);
@@ -132,48 +177,33 @@ function inkRaster(layer, size, key, marks, still, previous) {
 	// A pressure peak jets a bundle of filaments out of the stroke.
 	// The same velocity field bends neighbouring strands into folds.
 	for (const [a,h,,kind,lean=0] of peaks) {
-		for (let j=0; j<h*3; j++) {
-			const [c,s,r]=at(a+normal()*.026);
-			const d=r+normal()*h*.27;
-			pen.beginPath();
-			pen.ellipse(c*d,s*d,random()**2*h*.27+.4,random()*h*.67+.7,a+normal()*.46,0,tau);
-			pen.globalAlpha=.12+random()*.72;
-			pen.fill();
-		}
 		for (let j=0; j<14; j++) {
 			const origin = a+normal()*.047;
 			const sign = kind==='image' ? 1 : random()<.44 ? -1 : 1;
-			const length = 10+random()**2*(29+h*2.1);
+			const length = 15+random()**2*(35+h*2.35);
 			const tail = kind==='path' ? 1.65 : kind==='knot' ? .74 : kind==='nib' ? .52 : 1;
-			const tilt = normal()*.78+lean, curl=normal()*.65, z=random()*230;
-			const spread = random()*.05;
+			const tilt=normal()*.56+lean, curl=normal()*.96, z=random()*230;
+			const spread = random()*.028;
 			for (let f=0; f<32; f++) {
-				const base=origin+normal()*spread, bend=(tilt+normal()*.094)*tail;
+				const base=origin+normal()*spread, bend=(tilt+normal()*.105)*tail;
 				const end=length*(.45+random()*.72)*(kind==='nib' ? .56 : 1);
 				const start=normal()*3;
 				pen.beginPath();
 				for (let d=0; d<end; d+=1.25) {
 					const t=d/length;
-					const [c,s,r]=at(base+d*(bend+t*curl+noise(t*3,z)*.23)/337);
-					const radius=r+sign*d+start+noise(d*.07,z+50)*d*.19;
+					const [c,s,r]=at(base+d*(bend+t*curl+noise(t*2,z)*.26)/337);
+					const radius=r+sign*d*(1.01-.34*t)+start+noise(d*.037,z+50)*d*.16;
 					pen.lineTo(c*radius,s*radius);
 				}
-				line(.049+random()**3*.43,.22+random()**4*1.85);
+				line(.041+random()**3*.265,.4+random()**4*2.2);
 			}
 		}
 	}
-	for (let i=0; i<6500; i++) {
-		const [c,s,r,p] = at(random()*tau);
-		const radius=r+normal()*(p*1.25+4)*(random()<.14?2.2:1);
-		if (Math.abs(radius-r)>115) continue;
-		pen.beginPath();
-		pen.ellipse(c*radius,s*radius,.22+random()**5*2,.35+random()**5*3.1,random()*tau,0,tau);
-		pen.globalAlpha=.11+random()*.88;
-		pen.fill();
-	}
 	// Advect the pigment through a multi-scale flow field. Warp only the ink annulus.
 	const pixels = pen.getImageData(0,0,size,size);
-	const alpha = pixels.data.slice();
+	const alpha=new Float32Array(size*size);
+	for (let k=0;k<alpha.length;k++) alpha[k]=pixels.data[k*4+3]/255;
+	const smoke=inkSmoke(alpha,size,size,scale);
 	const wet = [];
 	const pigment = new Uint8Array(still ? 0 : size*size);
 	const arrival = new Uint8Array(still ? 0 : size*size);
@@ -183,12 +213,15 @@ function inkRaster(layer, size, key, marks, still, previous) {
 		for (let i=0; i<size; i++) {
 			const x = i/scale-500, d = x*x+y*y;
 			if (d<205*205 || d>488*488) continue;
-			const flow = k => 5*noise(x*.044+k,y*.044)+2.4*noise(x*.121,y*.121+k)+.88*noise(x*.33+k,y*.33);
-			const u = i+Math.round(flow(42)*scale), v=j+Math.round(flow(84)*scale);
+			const u=noise(x*.027+42,y*.027), v=noise(x*.027+84,y*.027);
+			const px=x+u*10, py=y+v*10;
+			const a=noise(px*.065+17,py*.065), b=noise(px*.065,py*.065+29);
+			const sx=i+(u*4.7+a*2.8+noise(x*.145,y*.145)*.8)*scale;
+			const sy=j+(v*4.7+b*2.8+noise(x*.145+37,y*.145)*.8)*scale;
 			const idx=(j*size+i)*4;
 			pixels.data[idx]=pixels.data[idx+1]=pixels.data[idx+2]=6;
 			const gap = marks.length ? 1 : Math.min(1,Math.max(0,(.86-Math.cos(Math.atan2(y,x)-phase))*12));
-			const density = alpha[(v*size+u)*4+3]*gap;
+			const density=Math.round(255*gap*smoke(sx,sy,(u*14+a*5)*scale,(v*14+b*5)*scale));
 			pixels.data[idx+3]=density;
 			if ((!density && !previous?.data[idx+3]) || still) continue;
 			// Seven ink fronts meet. Long capillaries fill later than the dense core.
