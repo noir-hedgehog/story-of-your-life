@@ -8,11 +8,11 @@ function inkReading(text, size) {
 	// Shape whole lines so Latin kerning and word spacing survive. Break long
 	// captions at a word boundary where possible, never inside a grapheme.
 	const latin = !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text);
-	const family = '"Avenir Next", "Helvetica Neue", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif';
+	const family = storyFontFamily();
 	const width = size*.786;
 	const configure = em => {
 		brush.font = '300 '+em+'px '+family;
-		brush.letterSpacing = em*(latin ? .034 : .085)+'px';
+		brush.letterSpacing = em*(latin ? 0 : .065)+'px';
 	};
 	configure(size*.096);
 	let rows = [text];

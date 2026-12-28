@@ -43,17 +43,25 @@ function inkMist(canvas) {
 	ctx.putImageData(fog,0,0);
 }
 
-function inkGlyph(canvas, key, marks) {
+function inkGlyph(canvas, key, marks, previous) {
 	const random = inkRandom(key);
 	const noise = inkNoise(random);
 	const tau = 2*Math.PI;
 	const normal = () => (random()+random()+random()+random()-2)*1.73;
 	const phase = random()*tau;
+	const book = !!marks[0]?.profile;
 	const points = marks.map(m => m.angle);
 	const peaks = [];
 	for (const mark of marks) {
-		const h = 19 + 3*Math.log2(mark.weight) + 4*random();
-		peaks.push([mark.angle,h,.046+mark.pressure*.056,mark.kind,mark.lean]);
+		const h = book ? 10+21*mark.pressure : 19 + 3*Math.log2(mark.weight) + 4*random();
+		let peak=mark.angle;
+		if (book) {
+			const bins=mark.profile;
+			const high=Math.max(...bins);
+			const centre=(bins.indexOf(high)+bins.lastIndexOf(high)+1)/(2*bins.length);
+			peak+=mark.span*(centre-.5)*.82;
+		}
+		peaks.push([peak,h,.046+mark.pressure*.056,mark.kind,mark.lean]);
 		if (mark.kind==='voice') peaks.push([mark.angle+.145,h*.8,.04,'voice',-mark.lean]);
 	}
 	// Smaller folds belong to the shared circular stroke.
@@ -66,11 +74,20 @@ function inkGlyph(canvas, key, marks) {
 			const d = (1-Math.cos(a-b))/(w*w);
 			if (d<6) p += h*Math.exp(-d);
 		}
+		if (book) {
+			const t=storyTrackAt(marks,a);
+			const u=(storyOffset(a)-t.start)/t.span;
+			const pressure=storyPressure(t,u);
+			// Taper at the seam without cutting the common thread.
+			const taper=Math.min(1,Math.min(u,1-u)*t.span*18);
+			p=1.2+taper*Math.min(39, (.27+pressure)*Math.max(1,p)+pressure**2*34);
+		}
 		const r = 337 + 6*noise(3*c,3*s)+3*noise(13*c,13*s)+1.5*noise(51*c,51*s);
 		return [c,s,r,Math.max(.7,p)];
 	});
 	const at = a => curve[Math.round(a*4096/tau)&4095];
 	const size = canvas.width = canvas.height = Math.min(1600, Math.max(900, Math.ceil(canvas.clientWidth*devicePixelRatio)));
+	if (previous?.width!==size) previous=null;
 	const layer = document.createElement('canvas');
 	layer.width = layer.height = size;
 	const pen = layer.getContext('2d', {willReadFrequently:true});
@@ -158,7 +175,7 @@ function inkGlyph(canvas, key, marks) {
 			const gap = marks.length ? 1 : Math.min(1,Math.max(0,(.86-Math.cos(Math.atan2(y,x)-phase))*12));
 			const density = alpha[(v*size+u)*4+3]*gap;
 			pixels.data[idx+3]=density;
-			if (!density || reduced) continue;
+			if ((!density && !previous?.data[idx+3]) || reduced) continue;
 			// Seven ink fronts meet. Long capillaries fill later than the dense core.
 			const arc = Math.abs(Math.sin((Math.atan2(y,x)-startAngle)*3.5));
 			const fringe = Math.min(1,Math.abs(Math.sqrt(d)-337)/75);
@@ -191,7 +208,8 @@ function inkGlyph(canvas, key, marks) {
 		ctx.putImageData(pixels,0,0);
 		return glyph;
 	}
-	for (const offset of wet) pixels.data[offset] = 0;
+	for (const offset of wet) pixels.data[offset] = previous?.data[offset] || 0;
+	if (previous) ctx.putImageData(pixels,0,0);
 	function bloom(now) {
 		if (stopped || !canvas.isConnected) return;
 		if (!start && !canvas.closest('.opacity0')) start = now;
@@ -199,7 +217,8 @@ function inkGlyph(canvas, key, marks) {
 			const t = Math.min(255,(now-start)*.18);
 			for (const offset of wet) {
 				const i = offset >> 2;
-				pixels.data[offset] = pigment[i]*Math.max(0,Math.min(1,(t-arrival[i])/40));
+				const from=previous?.data[offset] || 0;
+				pixels.data[offset] = from+(pigment[i]-from)*Math.max(0,Math.min(1,(t-arrival[i])/40));
 			}
 			ctx.putImageData(pixels,0,0);
 			if (t===255) {

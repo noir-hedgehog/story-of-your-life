@@ -2,7 +2,8 @@
 <main class="story chamber" aria-label="你一生的故事" data-mode="face">
 	<canvas class="mist" aria-hidden="true"></canvas>
 	<header class="story-head">
-		<div class="inscription">你一生的故事<small lang="en">STORY OF YOUR LIFE</small></div>
+		<div class="inscription">你一生的故事<small lang="en">Story of Your Life</small></div>
+		<button id="story-fonts" aria-haspopup="dialog">字体</button>
 		<button id="story-preview" aria-pressed="false" hidden>
 			<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-strike" d="M4 4l16 16"/></svg>
 			<span>只读类型</span>
@@ -10,6 +11,13 @@
 		<button id="story-catalog" aria-expanded="false" aria-controls="story-index">目录 <i></i></button>
 	</header>
 	<div class="story-stage">
+		<canvas id="story-scroll" hidden aria-hidden="true"></canvas>
+		<section id="story-strip" hidden>
+			<h2></h2>
+			<div class="strip-ends"><time></time><time></time></div>
+			<input aria-label="沿墨迹选择记录" type="range" min="0" step="1" value="0">
+			<i></i>
+		</section>
 		<div class="orbit">
 			<button class="ink-wheel" aria-label="触碰墨迹，读一笔" aria-describedby="story-guide" disabled>
 				<canvas class="ink" aria-hidden="true"></canvas>
@@ -34,7 +42,7 @@
 		<button class="back-day" hidden>回到墨字</button>
 	</div>
 	<nav id="story-index" aria-label="目录" hidden>
-		<a href="/import">导入</a><a href="/timeline">时间线</a><a href="/gallery">相册</a>
+		<a href="/">整书</a><a href="/?day=latest">按日</a><a href="/import">导入</a><a href="/timeline">时间线</a><a href="/gallery">相册</a>
 		<a href="/map">地图</a><a href="/conversations">对话</a><a href="/items">全部记录</a>
 		<a href="/entities">人物</a><a href="/dashboard">统计</a><a href="/settings">设置</a>
 		<button id="catalog-back">返回</button>
@@ -42,9 +50,28 @@
 	<section id="story-dates" hidden>
 		<label for="story-picker">跳到这一天</label>
 		<input id="story-picker" type="date">
-		<div><a href="/?day=first">最早</a><a href="/">最近</a></div>
+		<div><a href="/?day=first">最早</a><a href="/?day=latest">最近</a></div>
 		<button id="story-years">往年这一天</button>
 		<div id="story-matches" role="status"></div>
 		<button class="back-day">返回</button>
 	</section>
+	<dialog id="type-proof" aria-label="字体试读">
+		<button class="close-proof">完成</button>
+		<p>字体试读</p>
+		<div class="proof-sample">你一生的故事<small lang="en">Story of Your Life</small></div>
+		<div class="type-zh" role="group" aria-label="中文字体"></div>
+		<div class="type-en" role="group" aria-label="英文字体"></div>
+		<small class="font-note">仅保存在本机</small>
+	</dialog>
+	<dialog id="story-assign" aria-label="归入故事">
+		<form>
+			<p>归入故事</p>
+			<label><input type="checkbox" name="food"> 美食的足迹</label>
+			<label><input type="checkbox" name="travel"> 旅行的足迹</label>
+			<label>和谁的故事<input type="text" name="person" list="story-names" maxlength="80" autocomplete="off" placeholder="名字或昵称"></label>
+			<datalist id="story-names"></datalist>
+			<small>手动标记只存于此浏览器，不更改原件。<br>取消勾选可移除手动标记，自动归类保留。</small>
+			<div><button type="button">取消</button><button type="submit">保存</button></div>
+		</form>
+	</dialog>
 </main>

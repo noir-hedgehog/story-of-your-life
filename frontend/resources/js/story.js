@@ -117,6 +117,7 @@ async function renderStory() {
 	const repo = tlz.openRepos[0].instance_id;
 	const key = new URLSearchParams(location.search).get('day');
 	const search = params => app.SearchItems({repo,...params});
+	if (key===null) return renderBook(root,repo,search);
 	const stage = find('.story-stage');
 	const guide = find('#story-guide');
 	const title = find('#story-title');
@@ -139,6 +140,7 @@ async function renderStory() {
 		motion?.dispose();
 		selected.replaceChildren();
 	};
+	storyFonts(root,()=>{ if (mode==='focus') readClip(current,origin,true); });
 	inkMist(find('.mist'));
 	actions.replaceChildren();
 	delete root.dataset.empty;
@@ -257,7 +259,7 @@ async function renderStory() {
 		else show('face');
 	};
 	document.addEventListener('keydown', e => {
-		if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || document.querySelector('.modal.show')) return;
+		if (root.querySelector('dialog[open]') || e.altKey || e.ctrlKey || e.metaKey || e.isComposing || document.querySelector('.modal.show')) return;
 		if (e.key === 'Escape') return closeLayer();
 		if (e.target.closest('input,textarea,select,audio,video') || !page?.start ||
 			!['face','focus'].includes(mode) || !['ArrowLeft','ArrowRight'].includes(e.key)) return;

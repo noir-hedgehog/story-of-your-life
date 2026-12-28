@@ -319,6 +319,9 @@ func (s *server) handleSubmitGraph(w http.ResponseWriter, r *http.Request) error
 func (s *server) handleSearchItems(w http.ResponseWriter, r *http.Request) error {
 	params := r.Context().Value(ctxKeyPayload).(*timeline.ItemSearchParams)
 	results, err := s.app.SearchItems(*params)
+	if err == nil && (params.StoryIndex == "topics" || params.StoryIndex == "types") {
+		return jsonResponse(w, results.StoryIndex(params.StoryIndex == "types"), nil)
+	}
 	return jsonResponse(w, results, err)
 }
 

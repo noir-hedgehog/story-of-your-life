@@ -38,6 +38,9 @@ import (
 // Fields with a slice/array type typically mean "any of these"
 // (their elements are OR'ed together).
 type ItemSearchParams struct {
+	// Optional compact response for the ink cover ("topics" or "types").
+	StoryIndex string `json:"story_index,omitempty"`
+
 	// The UUID of the open timeline to search.
 	Repo string `json:"repo,omitempty"`
 
@@ -341,6 +344,14 @@ func (tl *Timeline) Search(ctx context.Context, params ItemSearchParams) (Search
 				results = results[:i]
 				break
 			}
+		}
+	}
+
+	// The book only needs identifiable people. Resolve the whole page together
+	// instead of expanding every attachment and conversation recursively.
+	if params.StoryIndex == "topics" {
+		if err := storyPeople(ctx, tx, results); err != nil {
+			return SearchResults{}, err
 		}
 	}
 

@@ -360,3 +360,104 @@ body:has(.chamber) :is(.application-bar,.footer.footer-transparent), .chamber [h
 .photo-library a { font-size:14px; padding:8px 0; font-variant-numeric:tabular-nums }
 .photo-library a[aria-current] { border-bottom:1px solid currentColor }
 .photo-library span { color:var(--ash); font-size:13px }
+
+/* A local type proof. Control labels and dates retain their tabular faces. */
+@font-face {font-family:"Ink Kai";src:url(../fonts/ink/mashanzheng.woff2) format("woff2");font-display:swap}
+@font-face {font-family:"Ink Xing";src:url(../fonts/ink/zhimangxing.woff2) format("woff2");font-display:swap}
+@font-face {font-family:"Ink Li";src:local("Libian SC"),local("LiSu"),url(../fonts/ink/eduli.ttf) format("truetype");font-display:swap}
+@font-face {font-family:"Ink Hand";src:url(../fonts/ink/longcang.woff2) format("woff2");font-display:swap}
+@font-face {font-family:"Ink Allura";src:url(../fonts/ink/allura.woff2) format("woff2");font-display:swap}
+@font-face {font-family:"Ink Caveat";src:url(../fonts/ink/caveat.woff2) format("woff2");font-display:swap}
+.story {
+	--book-zh:"Songti SC",serif;
+	--book-en:"Ink Allura";
+	--book-face:var(--book-en),var(--book-zh),"Songti SC","PingFang SC",serif;
+}
+.story .inscription, .proof-sample, .story #story-title:not(.story-date),
+#story-strip h2, #story-selected h3 {
+	font-family:var(--book-face);
+	font-weight:400;
+}
+.story .inscription { font-size:23px; letter-spacing:.13em }
+.story .inscription small,.proof-sample small {
+	display:block; font:400 23px/1.08 var(--book-en),serif;letter-spacing:0;margin-top:1px;
+}
+.story[data-english=roman] .inscription small { font-size:16px;letter-spacing:.035em }
+.story dialog {
+	inset:0; margin:auto; color:#151515; background:#efefed; border:none; padding:clamp(20px,4vw,48px);
+	width:min(540px,92vw); max-height:90dvh; overscroll-behavior:contain;
+}
+.story dialog::backdrop { background:#eee9; backdrop-filter:blur(20px) }
+.story dialog p { letter-spacing:.2em;line-height:44px;margin:0 }
+.close-proof,.track-list button:first-child { float:right }
+.proof-sample { font-size:clamp(26px,5vw,44px); text-align:center;letter-spacing:.1em;margin:6dvh 0 }
+.proof-sample small { font-size:.92em;margin-top:.4em }
+#type-proof :is(.type-zh,.type-en) { display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;border-top:1px solid #0002;padding-block:12px }
+#type-proof .type-zh button { font-size:21px;letter-spacing:0 }
+#type-proof .type-en button { font-size:27px;letter-spacing:0 }
+#type-proof .type-en button:last-child { font-size:20px }
+#type-proof [aria-pressed=true] { text-decoration:underline; text-underline-offset:8px }
+.story dialog small { color:#555 }
+.track-list button:not(:first-child) { display:flex;align-items:center;justify-content:space-between;width:100%;border-bottom:1px solid #0002;font:24px/1.5 var(--book-face);overflow-wrap:anywhere;text-align:left }
+.track-list small { font:13px var(--story-sans);margin-left:1em }
+#story-assign label { display:block;line-height:40px }
+#story-assign input[type=text] { display:block;width:100%;border:none;border-bottom:1px solid;background:none;color:inherit;margin-bottom:18px }
+#story-assign input { accent-color:black }
+#story-assign form div { display:flex;justify-content:space-between;margin-top:16px }
+#story-scroll,#story-strip { position:absolute;inset:0;width:100%;height:100%;pointer-events:none }
+#story-strip h2,#story-selected h3 {
+	font-size:clamp(26px,4.9cqh,48px);font-weight:400;line-height:1.45;
+	text-align:center;letter-spacing:.09em;margin:0 auto 1cqh;overflow-wrap:anywhere;
+}
+#story-strip h2 { position:absolute;top:5%;width:86%;left:7%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+#story-strip input { position:absolute;left:8%;top:15%;height:29%;width:84%;opacity:0;cursor:ew-resize;pointer-events:auto;touch-action:none;margin:0 }
+#story-strip i {
+	position:absolute;left:calc(8% + .84 * var(--cursor));top:34%;
+	height:max(14px,6cqh);border-left:1px solid #222;
+}
+#story-strip i::after { content:"";position:absolute;left:-2.5px;bottom:0;width:4px;height:4px;border-radius:50%;background:#111 }
+#story-strip input:focus-visible + i { border-left:3px solid black }
+.strip-ends { position:absolute;top:43%;left:8%;width:84%;display:flex;justify-content:space-between;font:12px var(--story-display);letter-spacing:.13em;color:#444 }
+.story[data-book] #story-focus { inset:51% var(--edge) 0;display:block }
+.story[data-book] #story-selected h3 {font-size:clamp(24px,4.6cqh,42px)}
+.story[data-book] .story-content :is(img,video),.story[data-book] .story-content[tabindex] {max-height:max(108px,calc(40cqh - 108px))}
+.story[data-book] #story-title {max-width:42vw;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.story[data-book] #story-title:not(.story-date) {font-size:clamp(23px,3.8vw,33px)}
+.story[data-book] .turn {min-width: min(86vw,340px)}
+.story[data-book] #story-actions {white-space:nowrap}
+@media (max-width:700px) {
+	.story .inscription { font-size:18px;letter-spacing:.09em;white-space:nowrap }
+	.story .inscription small {font-size:18px}
+	.story-head {gap:clamp(6px,2vw,14px)}
+	.story #story-fonts {font-size:12px;min-width:32px}
+	.story #story-catalog i {width:18px}
+	.story[data-book] #story-title {max-width:60vw}
+	.strip-ends {font-size:11px}
+}
+@media (max-width:370px) {
+	.story #story-catalog i {display:none}
+	.story .inscription {font-size:16px}
+}
+@media (max-height:480px) {
+	.story .inscription {font-size:16px}
+	.story .inscription small {font-size:16px}
+	#story-strip h2 {top:0;font-size:19px}
+	.story[data-book] .turn {min-width:0}
+	.story[data-book] #story-title {max-width:33vw;font-size:18px}
+	.story[data-book] #story-selected h3 {font-size:20px}
+	.story[data-book] #story-focus {top:54%}
+}
+
+#story-scroll {
+	mask-image:linear-gradient(to bottom,transparent,#000 var(--start,0%),#000 var(--end,100%),transparent var(--fall,100%));
+}
+.story[data-book]:is([data-mode=line],[data-mode=unfold]) .orbit {pointer-events:none}
+.story[data-book] #story-strip h2, .story[data-book] #story-selected {animation:resolve-ink .48s both}
+.story[data-book] #story-strip h2 {text-shadow:0 0 12px #eee,0 0 6px #eee}
+.story[data-book] .strip-ends {text-shadow:0 0 5px white}
+
+.story[data-book][data-mode=face]:not([data-empty]) #story-title {cursor:pointer}
+.story[data-book] #story-title.story-date {font-weight:400}
+@media (max-width:480px) {
+	#type-proof .type-zh {display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+}

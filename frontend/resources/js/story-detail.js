@@ -39,7 +39,7 @@ function storyDataPath(file) {
 	return parts.map(encodeURIComponent).join('/');
 }
 
-function storyDetail(item, repo, privateMode = false) {
+function storyDetail(item, repo, privateMode = false, heading = null) {
 	const article = document.createElement('article');
 	article.className = 'story-detail';
 	const meta = document.createElement('div');
@@ -78,7 +78,10 @@ function storyDetail(item, repo, privateMode = false) {
 	const content = document.createElement('div');
 	content.className = 'story-content';
 	if (body) {
-		content.textContent = body;
+		// The book already shows the first line if it fit without truncation.
+		const cut = body.search(/[\r\n]/);
+		content.textContent = cut > 0 && body.slice(0,cut).trim() === heading
+			? body.slice(cut).replace(/^\r?\n|^\r/,'') : body;
 		content.tabIndex = 0;
 	}
 	if (media || (fileText && item.data_file)) {
