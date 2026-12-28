@@ -11,19 +11,21 @@ function entry(globals={}) {
 	return globals;
 }
 
-test('the travelling brush keeps a dense core and a continuous translucent fringe across its seam',()=>{
+test('the travelling brush keeps a dense core and distinct folds in its translucent fringe across its seam',()=>{
 	const ribbon=entry().inkRibbon();
-	let core=0, fringe=0, outer=0;
+	let core=0, fringe=0, outer=0, thin=0, ridge=0;
 	for (let x=-128;x<896;x+=2) {
 		core+=ribbon(x,0);
 		const alpha=ribbon(x,20);
 		assert.equal(alpha,ribbon(x+1024,20));
 		assert.equal(ribbon(x,80),0);
 		if (alpha>.01 && alpha<.5) fringe++;
+		if (alpha<.01) thin++;
+		if (alpha>.35) ridge++;
 		outer+=ribbon(x,40);
 	}
 	assert.ok(core/512>.8);
-	assert.ok(fringe>460);
+	assert.ok(fringe>300 && thin>30 && ridge>5);
 	assert.ok(outer/512<.01);
 	assert.ok(Math.abs(ribbon(-.001,0)-ribbon(.001,0))<.003);
 });
@@ -37,12 +39,42 @@ test('smoke diffuses the brush without spawning flecks or moving the dense core'
 	assert.ok(Math.abs(spread.reduce((a,b)=>a+b)-8*width)<.001);
 	const smoke=inkSmoke(ink,width,height,1,true);
 	assert.equal(smoke(42,32,4,6),1);
-	assert.ok(smoke(42,19,0,0)>0);
-	assert.ok(smoke(42,19,0,6)>smoke(42,19,0,0));
+	assert.ok(smoke(42,22,0,0)>0);
+	assert.ok(smoke(42,22,0,6)>smoke(42,22,0,0));
 	assert.equal(smoke(42,9,0,0),0);
-	assert.equal(smoke(-.25,19,0,0),smoke(width-.25,19,0,0));
+	assert.equal(smoke(-.25,22,0,0),smoke(width-.25,22,0,0));
 	const blank=inkSmoke(new Float32Array(ink.length),width,height,1);
 	assert.equal(blank(42,19,4,6),0);
+});
+
+test('each fold rejoins the stroke and its hems turn around the same centre',()=>{
+	const {inkFold,inkRandom,inkNoise}=entry();
+	const random=inkRandom('fold');
+	const fold=inkFold(random,inkNoise(random),100);
+	let min=0,max=0;
+	for (let j=0;j<=100;j++) {
+		const a=fold(j,16,-1), b=fold(j,16,1);
+		assert.ok(Math.abs((a+b)/2-fold(j,16,0))<1e-5);
+		if (j===0 || j===100) assert.ok(Math.abs(a)+Math.abs(b)<1e-5);
+		min=Math.min(min,a-b);
+		max=Math.max(max,a-b);
+	}
+	assert.ok(min<0 && max>0);
+});
+
+test('ink drops stay sparse, fixed and near the selected bends even for dense books',()=>{
+	const {inkDrops,inkRandom}=entry();
+	const bends=Array.from({length:120},(_,i)=>[i*.24,30]);
+	const draw=()=>inkDrops(bends,inkRandom('book'));
+	const dots=draw();
+	assert.deepEqual(dots,draw());
+	assert.equal(inkDrops([],inkRandom('empty')).length,0);
+	assert.ok(dots.length>=6 && dots.length<=18);
+	for (const {x,y,radius} of dots) {
+		const r=Math.hypot(x,y);
+		assert.ok(r>380 && r<480 && radius>0 && radius<3);
+		assert.ok(bends.slice(0,6).some(([a])=>Math.cos(a-Math.atan2(y,x))>.97));
+	}
 });
 
 test('liquid starts in three directions and settles to only the archive pigment',()=>{

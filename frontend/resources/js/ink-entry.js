@@ -2,25 +2,37 @@
 // fibres once and carry the bundle through the flow, without per-frame reseeding.
 function inkRibbon() {
 	const random=inkRandom('travelling-fibres');
-	const nib=inkNib(random,inkNoise(random));
+	const noise=inkNoise(random), nib=inkNib(random,noise);
 	const width=1024, height=128, mask=width-1;
 	const strip=new Float32Array(width*height);
-	for (let i=0;i<900;i++) {
-		const core=i<468;
-		const start=Math.floor(random()*width);
-		const length=10+Math.floor((core ? 285 : 115)*random()**2);
-		const fibre=nib(core);
-		const half=fibre.width*.5;
+	function trace(start,length,at,half,density) {
 		for (let j=0;j<length;j++) {
-			const fan=core ? 1 : Math.min(.87,j/35,(length-j)/35);
-			const y=height/2+fan*fibre.across(j/337,length/337,13);
-			const opacity=fibre.opacity*Math.min(1,j/6,(length-j)/6);
+			const y=height/2+at(j);
+			const opacity=density*Math.min(1,j/6,(length-j)/6);
 			for (let row=Math.ceil(y-half-1);row<=y+half+1;row++) {
 				if (row<0 || row>=height) continue;
 				const k=row*width+((start+j)&mask);
 				const cover=Math.min(1,half+1-Math.abs(row-y));
 				strip[k]+=(1-strip[k])*opacity*cover;
 			}
+		}
+	}
+	for (let i=0;i<580;i++) {
+		const core=i<468;
+		const start=Math.floor(random()*width);
+		const length=10+Math.floor((core ? 285 : 115)*random()**2);
+		const fibre=nib(core);
+		trace(start,length,j=>{
+			const fan=core ? 1 : Math.min(.87,j/35,(length-j)/35);
+			return fan*fibre.across(j/337,length/337,13);
+		},fibre.width*.5,fibre.opacity);
+	}
+	for (let i=0;i<16;i++) {
+		const start=i*64, length=155+Math.floor(random()*144);
+		const fold=inkFold(random,noise,length);
+		for (let f=-9;f<=9;f++) {
+			const hem=Math.abs(f)===9;
+			trace(start,length,j=>fold(j,11,f/9),hem ? .55 : .25,hem ? .55 : .054);
 		}
 	}
 	const smoke=inkSmoke(strip,width,height,1,true);
