@@ -46,6 +46,20 @@ function inkMist(canvas) {
 	ctx.putImageData(fog,0,0);
 }
 
+// The jets and the circle use the same nib. Work in distance along the
+// stroke and pressure-scaled distance across it, independent of its path.
+function inkNib(random,noise) {
+	const normal=()=> (random()+random()+random()+random()-2)*1.73;
+	return core=>{
+		const drift=normal(), offset=normal()*(core ? .34 : 1.18), z=random()*230;
+		const opacity=core ? .17+random()*.56 : .045+random()*.16;
+		const width=.2+random()**3*3.6;
+		return {opacity,width,across(t,length,pressure) {
+			return pressure*(offset+drift*(t/length-.5)*.62)+noise(16*t,z)*(1+Math.abs(offset)*5);
+		}};
+	};
+}
+
 // Shared by the startup worker and subsequent in-page redraws.
 function inkRaster(layer, size, key, marks, still, previous) {
 	const random = inkRandom(key);
@@ -103,16 +117,17 @@ function inkRaster(layer, size, key, marks, still, previous) {
 		pen.stroke();
 	};
 	// Discontinuous swaths, with narrow negative spaces between strands.
+	const nib=inkNib(random,noise);
 	for (let i=0; i<1350; i++) {
 		const a = random()*tau, length = .025 + random()**2*.87;
-		const drift = normal(), offset = normal()*(i<960?.34:1.18), z=random()*230;
+		const fibre=nib(i<960);
 		pen.beginPath();
 		for (let t=0; t<length; t+=.004) {
 			const [c,s,r,p]=at(a+t);
-			const d = r + p*(offset + drift*(t/length-.5)*.62)+noise(16*t,z)*(1+Math.abs(offset)*5);
+			const d = r + fibre.across(t,length,p);
 			pen.lineTo(c*d,s*d);
 		}
-		line(i<960?.17+random()*.56:.045+random()*.16,.2+random()**3*3.6);
+		line(fibre.opacity,fibre.width);
 	}
 	// A pressure peak jets a bundle of filaments out of the stroke.
 	// The same velocity field bends neighbouring strands into folds.

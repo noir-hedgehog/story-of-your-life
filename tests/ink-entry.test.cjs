@@ -11,6 +11,22 @@ function entry(globals={}) {
 	return globals;
 }
 
+test('the travelling brush keeps a dense core and a stable, broken fringe across its seam',()=>{
+	const ribbon=entry().inkRibbon();
+	let core=0, fringe=0, gaps=0;
+	for (let x=-128;x<896;x+=2) {
+		core+=ribbon(x,0);
+		const alpha=ribbon(x,20);
+		assert.equal(alpha,ribbon(x+1024,20));
+		assert.equal(ribbon(x,80),0);
+		if (alpha>.06) fringe++;
+		if (alpha===0) gaps++;
+	}
+	assert.ok(core/512>.8);
+	assert.ok(fringe>20 && gaps>20);
+	assert.ok(Math.abs(ribbon(-.001,0)-ribbon(.001,0))<.003);
+});
+
 test('liquid starts in three directions and settles to only the archive pigment',()=>{
 	const size=220;
 	let frame;
@@ -32,7 +48,11 @@ test('liquid starts in three directions and settles to only the archive pigment'
 		if (Math.abs(Math.hypot(dx,dy)-.337)<.015) data[j]=x;
 	}
 	assert.ok(mass.every(n=>n>5000));
+	const jets=frame.slice();
 	liquid.land({data,width:size});
+	// Even an early worker response must not leak the ring into the jets.
+	liquid.draw(740,0);
+	assert.deepEqual(frame,jets);
 	liquid.draw(1400,.4);
 	assert.ok(frame.some((v,i)=>v!==data[i]));
 	liquid.draw(2320,1);

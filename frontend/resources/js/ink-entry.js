@@ -1,3 +1,49 @@
+// A small, seamless brush in material coordinates. We draw the individual
+// fibres once and carry the bundle through the flow, without per-frame reseeding.
+function inkRibbon() {
+	const random=inkRandom('travelling-fibres');
+	const nib=inkNib(random,inkNoise(random));
+	const width=1024, height=128, mask=width-1;
+	const strip=new Float32Array(width*height);
+	for (let i=0;i<900;i++) {
+		const core=i<468;
+		const start=Math.floor(random()*width);
+		const length=10+Math.floor((core ? 285 : 115)*random()**2);
+		const fibre=nib(core);
+		const half=fibre.width*.5;
+		for (let j=0;j<length;j++) {
+			const fan=core ? 1 : Math.min(.87,j/35,(length-j)/35);
+			const y=height/2+fan*fibre.across(j/337,length/337,13);
+			const opacity=fibre.opacity*Math.min(1,j/6,(length-j)/6);
+			for (let row=Math.ceil(y-half-1);row<=y+half+1;row++) {
+				if (row<0 || row>=height) continue;
+				const k=row*width+((start+j)&mask);
+				const cover=Math.min(1,half+1-Math.abs(row-y));
+				strip[k]+=(1-strip[k])*opacity*cover;
+			}
+		}
+	}
+	// Small deposits on the same wet fringe travel with its fibres.
+	for (let i=0;i<2400;i++) {
+		const x=Math.floor(random()*width);
+		const y=Math.round(height/2+(random()+random()+random()-1.5)*25);
+		const k=y*width+x;
+		const density=random()**2*.74;
+		strip[k]+=(1-strip[k])*density;
+		const next=y*width+((x+1)&mask);
+		strip[next]+=(1-strip[next])*density*random();
+	}
+	return (along,across)=>{
+		const y=across+height/2;
+		if (y<0 || y>=height-1) return 0;
+		const x=Math.floor(along), row=Math.floor(y);
+		const i=row*width+(x&mask), j=row*width+((x+1)&mask);
+		const a=strip[i]+(strip[j]-strip[i])*(along-x);
+		const b=strip[i+width]+(strip[j+width]-strip[i+width])*(along-x);
+		return a+(b-a)*(y-row);
+	};
+}
+
 // Ink is a continuous density field. Three rising columns reach the glass,
 // split into counter-rotating lobes and leave the actual glyph in their wake.
 function inkLiquid(canvas,size) {
@@ -7,6 +53,7 @@ function inkLiquid(canvas,size) {
 	const radius=new Float32Array(size*size);
 	const angle=new Float32Array(size*size);
 	const sector=new Uint8Array(size*size);
+	const ribbon=inkRibbon();
 	const noise=inkNoise(inkRandom('water-and-carbon'));
 	const step=1000/size;
 	const origins=[-2.60,-.69,1.40];
@@ -56,7 +103,7 @@ function inkLiquid(canvas,size) {
 			pixels[j]=0;
 			if (r<4 || r>493 || (r<181 && release===1)) continue;
 			const behind=front-d;
-			const locked=ease((behind-9-Math.abs(r-337)*.16)/78);
+			const locked=ease((behind+5*fork-Math.abs(r-337)*.16)/67);
 			if (locked) pixels[j]=settled[k]*locked;
 			if (locked===1) continue;
 			const across=a*r/337;
@@ -68,29 +115,31 @@ function inkLiquid(canvas,size) {
 			const u=noise(ax+time*.62,ay-time*1.1);
 			const v=noise(ax+37-time*.38,ay+u*.75-time*.83);
 			const wx=ax+v*1.19, wy=ay+u*1.04;
-			const ripple=noise(3.8*wx,3.8*wy-time*1.6)+.36*noise(11*wx+u,11*wy+v);
-			const cross=across+(v*32+ripple*8+twist*11)*r/310;
-			const long=r+(u*30+ripple*8)*r/305;
+			const ripple=noise(4.6*wx,4.6*wy-time*1.6)+.46*noise(12*wx+u,12*wy+v);
+			const fringe=noise(ax*12+v*7,ay*12+u*6-time*3.5);
+			const cross=across+(v*20+ripple*6+twist*11)*r/310+fringe*2.3;
+			const long=r+(u*18+ripple*5)*r/305-fringe*1.9;
 			const depth=sat((long-tail)/Math.max(1,reach-tail));
-			const envelope=ease(depth*3)*ease((reach+15-long)/48);
-			const stemWidth=1+(9+width*47*depth*depth)*envelope;
-			const stem=(1-release)*envelope*sat(1-Math.abs(cross)/stemWidth);
+			// The tail runs out of ink first. Pinch its fibres together as
+			// the head turns and widens into the two advancing fronts.
+			const envelope=ease(depth*6)*ease((reach+17-long)/39);
+			const pressure=.14+(.44+width*(.42+1.16*depth*depth)+u*.32)
+				*ease(depth*2.35)*ease((reach+26-long)/59);
+			const path=phase*17+long-.55*reach-time*12+v*8;
+			const stem=envelope*(1-release*release)*ribbon(path,cross/pressure);
 			// Merge both sides into the same meniscus instead of clipping the
 			// outer lobes at a sector boundary.
 			const seam=ease((d-283)/69);
 			const wave=behind+(1-seam)*(v*21+ripple*7);
-			const tip=ease((wave+38)/61)*ease((140-wave)/102);
-			const breadth=tip*(12+35*fork-32*merge)+.01;
-			const offset=(long-r)*(1-seam)+r-reach;
-			const arc=lateral*tip*sat(1-Math.abs(offset+5*tip)/breadth);
-			// A fine central filament keeps the splitting arms tethered until
-			// the final pigment has been deposited behind them.
-			const thread=lateral*ease((behind+15)/32)*sat(1-Math.abs(offset)/11);
-			const density=Math.max(stem,arc,.68*thread);
-			if (!density) continue;
-			// Matte ink: opacity only increases with pigment concentration.
-			// The moving eddies shape the silhouette without bright contour bands.
-			pixels[j]+=255*fade*ease(1.1*density)*(1-locked);
+			const tip=ease((wave+39)/49)*ease((129-wave)/70);
+			const breadth=.22+tip*(.6+fork*.43-.7*merge+u*.18);
+			const bend=(1-fork)*a*a*.013;
+			const offset=(long-r)*(1-seam)*(1-locked)+r-reach+12*(1-fork)+bend;
+			const arc=lateral*tip*ribbon(phase*17+.45*reach-time*12+a+v*8,
+				(offset+4*tip)/breadth);
+			// Both branches add matte pigment, with no reflected highlights.
+			const density=stem+arc*(1-stem);
+			pixels[j]+=255*fade*density*(1-locked);
 		}
 		ctx.putImageData(image,0,0);
 	}
