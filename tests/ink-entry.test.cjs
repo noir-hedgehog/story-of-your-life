@@ -70,11 +70,25 @@ test('ink drops form bounded, reproducible groups near the bends even for dense 
 	assert.deepEqual(dots,draw());
 	assert.equal(inkDrops([],inkRandom('empty')).length,0);
 	assert.ok(dots.length>=27 && dots.length<=45);
+	const inside=dots.filter(d=>Math.hypot(d.x,d.y)<337);
+	assert.ok(inside.length>0 && inside.length<dots.length);
+	assert.ok(dots.some(d=>d.opacity<.35) && dots.some(d=>d.opacity>.8));
 	for (const {x,y,radius} of dots) {
 		const r=Math.hypot(x,y);
-		assert.ok(r>360 && r<480 && radius>=1 && radius<3.2);
+		assert.ok(r>225 && r<480 && Math.abs(r-337)>20 && radius>=1 && radius<4);
 		assert.ok(bends.slice(0,9).some(([a])=>Math.cos(a-Math.atan2(y,x))>.95));
 	}
+});
+
+test('a stain has a non-circular edge and an off-centre ink pool',()=>{
+	const {inkStamp}=entry();
+	const points=new Map();
+	inkStamp({x:.5,y:.5,radius:12,opacity:1,tilt:.4,stretch:1.2,phase:1,bleed:.3},1000,
+		(k,a)=>points.set(k,a));
+	const at=(x,y)=>points.get((500+y)*1000+500+x)||0;
+	assert.notEqual(at(6,0),at(-6,0));
+	assert.ok(Math.abs(at(11,0)-at(0,11))>20);
+	assert.ok(at(0,0)>at(9,0));
 });
 
 test('drops grow with nearby arcs and finish before the high resolution handoff',()=>{
@@ -179,4 +193,31 @@ test('reduced motion reveals a ready page without creating an animation loop',()
 	assert.equal(removed,0);
 	loader.reveal();
 	assert.equal(removed,1);
+});
+
+test('a catalogue return opens a fresh three-stream entry, even at the same book URL',()=>{
+	let current=null, starts=0;
+	const template={content:{firstElementChild:{cloneNode:()=>({
+		remove(){ if (current===this) current=null; }
+	})}}};
+	const document={
+		getElementById:id=>id==='app-loader' ? current : template,
+		body:{prepend:node=>{ current=node; }}
+	};
+	const ink=entry({document,URLSearchParams});
+	ink.beginInkEntry=()=>{starts++;};
+	const path='/pages/story.html';
+	const first=ink.mountInkEntry();
+	assert.equal(ink.inkEntryForPage(path,undefined,true),first);
+	assert.equal(starts,1);
+	first.remove();
+	const again=ink.inkEntryForPage(path,undefined,false);
+	assert.ok(again && again!==first);
+	assert.equal(starts,2);
+	ink.inkEntryForPage(path,'?day=latest',false);
+	assert.equal(current,null);
+	ink.inkEntryForPage('/pages/gallery.html',undefined,false);
+	assert.equal(starts,2);
+	assert.ok(ink.inkEntryForPage(path,'?other=1',false));
+	assert.equal(starts,3);
 });

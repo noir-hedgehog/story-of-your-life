@@ -164,6 +164,29 @@ function inkLiquid(canvas,size) {
 	return {draw,land};
 }
 
+// The initial document starts the shot before the archive is ready. A later
+// visit to the book needs a fresh canvas, including a same-URL catalogue link.
+function mountInkEntry() {
+	const current=document.getElementById('app-loader');
+	if (current) return current;
+	const template=document.getElementById('ink-entry-template');
+	const loader=template.content.firstElementChild.cloneNode(true);
+	document.body.prepend(loader);
+	beginInkEntry(loader);
+	return loader;
+}
+
+function inkEntryForPage(path,query,initial) {
+	// Only the initial page inherits the shot started by the document.
+	// A history change may interrupt it before the animation finishes.
+	const current=document.getElementById('app-loader');
+	if (initial && current) return current;
+	current?.remove();
+	if (path==='/pages/story.html' && !new URLSearchParams(query).has('day')) {
+		return mountInkEntry();
+	}
+}
+
 function beginInkEntry(loader) {
 	const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 	const canvas=loader.querySelector('.entry-ink');
@@ -185,7 +208,11 @@ function beginInkEntry(loader) {
 	};
 	loader.onclick=()=>{skip=true; if (ready) finish();};
 	loader.onkeydown=e=>{
-		if (['Escape','Enter',' '].includes(e.key)) { e.preventDefault();loader.click(); }
+		if (['Escape','Enter',' '].includes(e.key)) {
+			e.preventDefault();
+			e.stopPropagation();
+			loader.click();
+		}
 	};
 	loader.focus({preventScroll:true});
 	if (reduced.matches) { skip=true; return; }

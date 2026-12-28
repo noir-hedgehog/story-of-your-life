@@ -81,32 +81,53 @@ function inkFold(random,noise,steps) {
 	};
 }
 
-// Place groups along the writing, leaving a little air between adjacent drops.
+// Preserve the angular spacing and timing of the stains. Vary the side of
+// the stroke, pooling and edge shape independently of the book's geometry.
 function inkDrops(peaks,random) {
 	const drops=[];
+	let group=0;
 	for (const [angle,h] of peaks.slice(0,9)) {
 		const side=random()<.5 ? -1 : 1;
-		const a=angle+.27*(random()-.5), r=386+random()*47+Math.min(h,36)*.48;
+		const a=angle+.27*(random()-.5), offset=49+random()*47+Math.min(h,36)*.48;
 		const count=3+Math.floor(random()*3);
+		const wash=inkRandom('wash-'+a);
+		const inward=group++%3===1;
 		for (let j=0;j<count;j++) {
 			const theta=a+side*(j ? .012+j*.048*(random()-.27) : random()*.008);
-			const distance=r+(j ? (random()-.5)*43 : random()*4);
-			drops.push({x:Math.cos(theta)*distance,y:Math.sin(theta)*distance,
-				radius:j ? 1.04+random()*.79 : 1.96+random()*1.2, opacity:.51+random()*.43});
+			const gap=offset+(j ? (random()-.5)*43 : random()*4);
+			const inside=j===count-1 && wash()<.4 ? !inward : inward;
+			const distance=337+(inside ? -.8 : 1)*gap;
+			const radius=j ? 1.16+random()*1.1 : 2.38+random()*1.61;
+			const opacity=j===1 ? .21+random()*.23 : j ? .38+random()*.56 : .56+random()*.44;
+			drops.push({x:Math.cos(theta)*distance,y:Math.sin(theta)*distance,radius,opacity,
+				tilt:theta+(wash()-.5)*2.7, stretch:1.02+wash()*.23,
+				phase:wash()*Math.PI*2, bleed:.2+wash()*.36});
 		}
 	}
 	return drops;
 }
 
-// Rasterise at each canvas's own resolution. Sampling a tiny drop from the
-// downscaled ring can miss it completely until the high-resolution handoff.
+// Both canvases sample the same continuous contour. A small off-centre pool
+// and a feathered rim keep even the larger stains from looking stamped on.
 function inkStamp(drop,size,paint) {
+	const {tilt=0,stretch=1,phase=0,bleed=.2}=drop;
 	const scale=size/1000;
 	const cx=(drop.x+500)*scale-.5, cy=(drop.y+500)*scale-.5, r=drop.radius*scale;
-	for (let y=Math.floor(cy-r);y<=cy+r+1;y++) {
-		for (let x=Math.floor(cx-r);x<=cx+r+1;x++) {
-			const coverage=Math.min(1,r+.5-Math.hypot(x-cx,y-cy));
-			if (coverage>0) paint(y*size+x,255*drop.opacity*coverage);
+	const c=Math.cos(tilt), s=Math.sin(tilt), reach=r*stretch*1.65+.5;
+	for (let y=Math.ceil(cy-reach);y<=cy+reach;y++) {
+		for (let x=Math.ceil(cx-reach);x<=cx+reach;x++) {
+			// Supersample only this tiny footprint, once before the animation.
+			let density=0;
+			for (let j=-1;j<=1;j++) for (let i=-1;i<=1;i++) {
+				const dx=x-cx+i/3, dy=y-cy+j/3;
+				const u=(c*dx+s*dy)/stretch, v=(c*dy-s*dx)*stretch;
+				const a=Math.atan2(v,u);
+				const rim=1+.07*Math.sin(2*a-phase)+.085*Math.cos(3*a+phase)+.065*Math.sin(5*a-phase)+.039*Math.cos(8*a+phase);
+				const d=Math.hypot(u,v)/(r*rim);
+				const cover=Math.min(1,Math.max(0,(1+bleed*.5-d)/bleed));
+				density+=cover*(1-.33*Math.min(1,Math.hypot(u/r+.23,v/r-.14)**2));
+			}
+			if (density>0) paint(y*size+x,255*drop.opacity*density/9);
 		}
 	}
 }

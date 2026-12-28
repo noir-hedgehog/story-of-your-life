@@ -147,8 +147,9 @@ async function navigateSPA(addrBarDestination, scrollToTop) {
 				initMapSingleton();
 			}
 
-			// replace page content
+			// Replace page content and bind this navigation to its own ink shot.
 			$('#page-content').innerHTML = data;
+			const entry = inkEntryForPage(destPath, addrBarDestinationParts.query, !tlz.currentPageController);
 
 			// Keep the navigation in sync after URL rewrites and browser history changes.
 			for (const link of $$('#navbar-menu a[href]')) {
@@ -213,8 +214,8 @@ async function navigateSPA(addrBarDestination, scrollToTop) {
 				$('.slow-loader.page-loader')?.remove();
 			}
 
-			const entry = $('#app-loader');
 			if (entry) {
+				if (!entry.isConnected) return;
 				$('#page-content').classList.remove('opacity0');
 				if (entry.reveal) entry.reveal();
 				else entry.remove();
