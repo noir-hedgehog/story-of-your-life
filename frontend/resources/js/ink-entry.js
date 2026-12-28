@@ -30,22 +30,9 @@ function inkLiquid(canvas,size) {
 	}
 	const sat=x=>Math.max(0,Math.min(1,x));
 	const ease=x=>{const t=sat(x);return t*t*(3-2*t);};
-	let settled;
-	// Sample just the target alpha. Avoid reading back the GPU canvas and
-	// accidentally baking the last live plume into transparent areas.
-	function land({data,width}) {
-		const scale=width/size;
-		settled=new Uint8ClampedArray(size*size);
-		for (let y=0,k=0;y<size;y++) {
-			const v=(y+.5)*scale-.5, iy=Math.floor(v), fy=v-iy;
-			for (let x=0;x<size;x++,k++) {
-				const u=(x+.5)*scale-.5, ix=Math.floor(u), fx=u-ix;
-				const i=4*(iy*width+ix)+3, j=i+width*4;
-				const a=data[i]+(data[i+4]-data[i])*fx;
-				const b=data[j]+(data[j+4]-data[j])*fx;
-				settled[k]=a+(b-a)*fy;
-			}
-		}
+	const settled=new Uint8ClampedArray(size*size);
+	function land(ring,alpha) {
+		settled.set(alpha || inkEntryAlpha(ring,size));
 	}
 	function draw(ms,spread) {
 		const time=ms*.001;
@@ -69,7 +56,7 @@ function inkLiquid(canvas,size) {
 			pixels[j]=0;
 			if (r<4 || r>493 || (r<181 && release===1)) continue;
 			const behind=front-d;
-			const locked=settled ? ease((behind-9-Math.abs(r-337)*.16)/78) : 0;
+			const locked=ease((behind-9-Math.abs(r-337)*.16)/78);
 			if (locked) pixels[j]=settled[k]*locked;
 			if (locked===1) continue;
 			const across=a*r/337;
@@ -115,15 +102,16 @@ function beginInkEntry(loader) {
 	const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 	const canvas=loader.querySelector('.entry-ink');
 	inkMist(loader.querySelector('.entry-mist'));
-	let target,ready=false,skip=false,landed=false,previous,elapsed=0,spread=0;
+	let target,ready=false,skip=false,previous,elapsed=0,spread=0;
 	function finish() {
 		if (target?.canvas.isConnected) target.glyph.finish();
 		loader.remove();
 	}
-	loader.place=(canvas,glyph)=>{
+	loader.place=(canvas,glyph,alpha)=>{
 		// Prepaint under the opaque mist, including for an immediate skip.
 		canvas.getContext('2d').putImageData(glyph.pixels,0,0);
 		target={canvas,glyph};
+		if (!skip) liquid.land(glyph.pixels,alpha);
 	};
 	loader.reveal=()=>{
 		ready=true;
@@ -135,7 +123,8 @@ function beginInkEntry(loader) {
 	};
 	loader.focus({preventScroll:true});
 	if (reduced.matches) { skip=true; return; }
-	const liquid=inkLiquid(canvas,Math.min(704,Math.max(500,Math.round(canvas.clientWidth*devicePixelRatio))));
+	loader.inkSize=Math.min(704,Math.max(500,Math.round(canvas.clientWidth*devicePixelRatio)));
+	const liquid=inkLiquid(canvas,loader.inkSize);
 	function frame(now) {
 		if (!loader.isConnected) return;
 		if (target && !target.canvas.isConnected) return finish();
@@ -145,7 +134,6 @@ function beginInkEntry(loader) {
 		previous=now;
 		elapsed+=dt;
 		if (ready && elapsed>=820) {
-			if (!landed) { liquid.land(target.glyph.pixels); landed=true; }
 			spread+=dt/1500;
 			if (spread>=1) return finish();
 			const rect=target.canvas.getBoundingClientRect();

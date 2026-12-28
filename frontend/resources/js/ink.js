@@ -189,7 +189,25 @@ function inkRaster(layer, size, key, marks, still, previous) {
 	return {pixels, wet, pigment, arrival};
 }
 
-async function inkStartupRaster(size,key,marks) {
+// Sample just the target alpha. Avoid reading back the GPU canvas and
+// accidentally baking the last live plume into transparent areas.
+function inkEntryAlpha({data,width},size) {
+	const scale=width/size;
+	const settled=new Uint8ClampedArray(size*size);
+	for (let y=0,k=0;y<size;y++) {
+		const v=(y+.5)*scale-.5, iy=Math.floor(v), fy=v-iy;
+		for (let x=0;x<size;x++,k++) {
+			const u=(x+.5)*scale-.5, ix=Math.floor(u), fx=u-ix;
+			const i=4*(iy*width+ix)+3, j=i+width*4;
+			const a=data[i]+(data[i+4]-data[i])*fx;
+			const b=data[j]+(data[j+4]-data[j])*fx;
+			settled[k]=a+(b-a)*fy;
+		}
+	}
+	return settled;
+}
+
+async function inkStartupRaster(size,key,marks,previewSize) {
 	if (!window.Worker || !window.OffscreenCanvas) return null;
 	let worker,timer;
 	try {
@@ -201,7 +219,7 @@ async function inkStartupRaster(size,key,marks) {
 			timer=setTimeout(()=>resolve(null),4000);
 			worker.onmessage=e=>resolve(e.data);
 			worker.onerror=e=>{e.preventDefault(); resolve(null);};
-			worker.postMessage({size,key,marks:geometry});
+			worker.postMessage({size,key,marks:geometry,previewSize});
 		});
 	} catch {
 		return null;
@@ -217,7 +235,7 @@ async function inkGlyph(canvas,key,marks,previous) {
 	const entry=document.getElementById('app-loader');
 	const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const still=!!entry?.place || reduced;
-	const raster=entry?.place ? await inkStartupRaster(size,key,marks) : null;
+	const raster=entry?.place ? await inkStartupRaster(size,key,marks,entry.inkSize) : null;
 	const {pixels,wet,pigment,arrival}=raster || inkRaster(document.createElement('canvas'),size,key,marks,still,previous);
 	const ctx = canvas.getContext('2d');
 	const glyph = {
@@ -232,7 +250,7 @@ async function inkGlyph(canvas,key,marks,previous) {
 	let start, stopped = false;
 	if (entry?.isConnected && entry.place && !reduced) {
 		canvas.dataset.state = 'bloom';
-		entry.place(canvas,glyph);
+		entry.place(canvas,glyph,raster?.alpha);
 		return glyph;
 	}
 	canvas.dataset.state = still ? 'ink' : 'bloom';
